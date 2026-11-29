@@ -290,7 +290,7 @@ function InlineVideo({ videoId }: { videoId: string }) {
   const { theme } = useContext(ThemeContext);
   const { displayMedia } = useContext(MediaViewerContext);
 
-  const videoURL = `https://v.redd.it/${videoId}/HLSPlaylist.m3u8`;
+  const videoURL = `https://v.redd.it/${videoId}/HLSPlaylist%2Em3u8`;
 
   return (
     <Touchable

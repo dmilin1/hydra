@@ -38,10 +38,12 @@ export default class VideoCache {
   }
 
   static makeCachedVideoSource(uri: string): VideoSource {
-    const isCacheable = !new URL(uri).getBasePath().endsWith(".m3u8");
+    const isHLS = new URL(uri).isHLS();
     return {
       uri,
-      useCaching: isCacheable,
+      useCaching: !isHLS,
+      // iOS only detects HLS from a literal ".m3u8" without this.
+      contentType: isHLS ? "hls" : "auto",
     };
   }
 }

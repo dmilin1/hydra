@@ -37,7 +37,7 @@ const MUX_WEIGHT = 0.1;
 export async function download(
   downloadRequest: DownloadRequest,
 ): Promise<DownloadResult> {
-  if (downloadRequest.url.includes(".m3u8")) {
+  if (new URL(downloadRequest.url).isHLS()) {
     return hlsDownload(downloadRequest);
   } else {
     return standardDownload(downloadRequest);

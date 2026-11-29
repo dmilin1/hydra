@@ -36,6 +36,11 @@ export default class URL {
     return this.url.split(/\?|#/)[0] ?? "";
   }
 
+  // Reddit's playlists are requested as HLSPlaylist%2Em3u8 (see formatVideos).
+  isHLS(): boolean {
+    return /(\.|%2E)m3u8$/i.test(this.getBasePath());
+  }
+
   getURLParams(): string {
     return this.url.split("?")[1] ?? "";
   }

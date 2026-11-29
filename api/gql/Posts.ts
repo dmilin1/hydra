@@ -208,10 +208,52 @@ function formatImages(post: any): ImageSource[][] {
   return [];
 }
 
+/**
+ * HLSPlaylist.m3u8 requests hit Reddit through Fastly edge caches which
+ * then hit Reddit's playlist service. There's some sort of problem with
+ * this playlist service that causes it to sometimes return a 403. This
+ * seems to happen more with popular hot posts 2 to 7 hours after upload.
+ * When the service returns a 403, the Fastly edge will cache the error
+ * causing the video to display as a "You do not have permission to
+ * access the requested resource" error, but only in a very small region
+ * that's served by that Fastly edge.
+ *
+ * Best guess for why the playlist service is failing is as follows:
+ * 1. The video is uploaded to Reddit and Reddit puts an HLSPlaylist in
+ *    the S3 bucket.
+ * 2. Reddit's playlist service sees a video is getting popular (or maybe
+ *    this happens for all videos, about 45 min after upload) and makes
+ *    some changes to the playlist.
+ * 3. Reddit's playlist service then overwrites the HLSPlaylist in the
+ *    S3 bucket.
+ * 4. At some point during the overwrite, a local Fastly edge tries to
+ *    fetch the HLSPlaylist and the playlist service returns a 403 due
+ *    to being unable to read the file. Not sure why it can't read the
+ *    file, but it might be due to a race condition with the overwrite.
+ * 5. The Fastly edge caches the 403 and serves it to the user.
+ *
+ * The fix is to change HLSPlaylist.m3u8 to HLSPlaylist%2Em3u8. Encoding
+ * the dot does 2 things. It causes Fastly to get a fresh copy of the
+ * playlist since the path no longer matches the cache, and it causes
+ * fastly to skip the playlist service and go straight to the S3 bucket
+ * since it seems to only match on the unencoded path. This is very much
+ * a hack and could break if Fastly starts decoding the path.
+ *
+ * This fix comes with 2 side effects. The playlists fetched directly
+ * from the S3 bucket list a 220p stream first and sometimes include
+ * a 1080p stream.
+ */
+function toRawHLSPlaylist(url: string): string {
+  return url.replace(
+    /^(https:\/\/v\.redd\.it\/\w+\/)HLSPlaylist\.m3u8.*$/,
+    "$1HLSPlaylist%2Em3u8",
+  );
+}
+
 async function formatVideos(post: any): Promise<Post["videos"]> {
   const streaming = post.media?.streaming;
   const redditCopy = streaming?.hlsUrl
-    ? { source: streaming.hlsUrl, hasAudio: !streaming.isGif }
+    ? { source: toRawHLSPlaylist(streaming.hlsUrl), hasAudio: !streaming.isGif }
     : undefined;
   const { url, isValid } = RedditURL.getURLIfValid(post.url ?? "");
   // Reddit streams a silent copy of RedGifs videos, so the original comes
