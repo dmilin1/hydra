@@ -191,7 +191,7 @@ const MediaOverlay = forwardRef<MediaOverlayHandle, MediaOverlayProps>(
                   />
                 ) : null}
                 <View
-                  key={videoItem.source.source}
+                  key={`actions-${videoItem.source.source}`}
                   style={styles.videoActionsContainer}
                 >
                   <OverlayIsland style={styles.videoActionsRow}>
@@ -204,7 +204,7 @@ const MediaOverlay = forwardRef<MediaOverlayHandle, MediaOverlayProps>(
                   </OverlayIsland>
                 </View>
                 <OverlayIsland
-                  key={videoItem.source.source}
+                  key={`controls-${videoItem.source.source}`}
                   style={styles.controlsCard}
                 >
                   <VideoSeekBar player={player} />
