@@ -14,80 +14,94 @@ import { StackActions } from "@react-navigation/native";
 export const LAST_SEEN_UPDATE_KEY = "lastSeenUpdate";
 
 export const updateInfo = {
-  updateKey: "v4.6.0",
+  updateKey: "v4.7.0",
   title: "Update",
   subtitle: "Here's what's new in this update",
-  proFeatures: [
-    {
-      title: "Improved Smart Post Filters",
-      description:
-        "Smart filters use a much faster and smarter model for filtering posts. This should significantly improve page load times and filtering accuracy. You can enable smart post filtering in Settings => General => Filters => Smart Post Filters.",
-    },
-    {
-      title: "Multi Device Notifications",
-      description:
-        "If you have multiple devices under the same Apple App Store account or Google Play Store account, Hydra will now send push notifications to all of them.",
-    },
-  ] as { title: string; description: string }[],
+  proFeatures: [] as { title: string; description: string }[],
   features: [
     {
-      title: "Home Feed Picker",
+      title: "Translation",
       description:
-        "The home page now lets you switch between the Following feed, the For You feed, and a Classic feed that shows the old Reddit front page. Hydra remembers whichever one you used last. The classic feed may be a bit slower to load than the other feeds.",
+        "Hydra can now have Reddit automatically translate posts and comments written in other languages into the language of your choosing. Titles, post text, and comments are translated everywhere, including feeds, post pages, search, profiles, and the inbox. You can pick a language in Settings => General => Translation.",
     },
     {
-      title: "Redesigned Search",
+      title: "Comment Search",
       description:
-        "Search has been rebuilt. Tap the Search tab from anywhere and it opens over the tab you were on. Before you type, it shows your recent searches, favorite subreddits, and subreddits to discover. As you type, it suggests your subreddits, subreddits across Reddit, a search within the subreddit you came from, and a shortcut to jump straight to any r/ or u/ you type or Reddit link you paste. On iOS 26.1+, Search is the separate button beside the tab bar. This replaces quick subreddit search.",
+        "Posts now have a search bar at the top of the page so you can search for comments on that post.",
     },
     {
-      title: "Account Restriction Notices",
+      title: "Upvote Ratio",
       description:
-        'Hydra now lets you know when your account has been flagged for a password reset or has been suspended, instead of Reddit just saying "Permission denied" when you try to do something.',
+        "The post details page now shows the upvote ratio as a percentage next to the upvote count.",
     },
     {
-      title: "Updated Segmented Pickers",
+      title: "iPad Sidebar Tabs",
       description:
-        "The pickers used to switch between options across the app, like in search results, new posts, and theme settings, have a cleaner, consistent look.",
+        "On iPad, the tab buttons can now be moved to a sidebar on the side of the screen when in landscape.",
+    },
+    {
+      title: "iPhone Duo Split View Buttons",
+      description:
+        "When using split view on the iPhone Duo, the close and expand buttons now appear in the navigation bar for easier thumb reachability.",
+    },
+    {
+      title: "Restore Default Gestures",
+      description:
+        "There's now an option in Settings => General => Gestures to reset all gesture settings back to their defaults.",
+    },
+    {
+      title: "Better Handling of Bad Connections",
+      description:
+        "Hydra now automatically retries loading content when a request fails due to a bad network connection. If a post fails to load, you can now pull down to refresh and try again.",
     },
   ] as { title: string; description: string }[],
   bugfixes: [
     {
-      description: "Hydra would crash at startup on iOS 16 and iOS 17.",
-    },
-    {
-      description: "/r/all stopped working due to Reddit API changes.",
+      description: "Push notifications weren't being sent on Android.",
     },
     {
       description:
-        "Images in comments hosted through CloudFlare would show as links instead of images.",
+        "Videos would sometimes display a resource permission error when trying to play.",
     },
     {
       description:
-        "Hydra could keep using a custom server after the setting was turned off.",
-    },
-    {
-      description: "Action sheet menus were slow to close.",
+        "The mute button in the fullscreen media viewer could control the wrong video.",
     },
     {
       description:
-        "Swiping on a comment could cause the page to shift slightly.",
+        "Fixed a large number of markdown rendering bugs and inconsistencies.",
     },
     {
       description:
-        "The theme picker in the markdown editor didn't respect safe areas, making the exit button unclickable on some devices.",
+        "Some users would get the same results in the Following and the Classic home feeds.",
     },
     {
       description:
-        "On the iPhone Duo, tapping certain parts of the navbar would fail to scroll to the top when folded.",
+        "Selecting a search result would push the result page on top of the search results instead of on top of your previously selected tab.",
     },
     {
       description:
-        "On the iPhone Duo, the accounts button would disappear from the user tab after swapping accounts.",
+        "The search button's text field wouldn't be auto focused the first time it was tapped after a fresh restart of the app.",
     },
     {
       description:
-        "On the iPhone Duo, the update info popup would overflow the sidebar.",
+        "The Collapse AutoModerator setting would do nothing if the Collapse Children Only setting was also enabled.",
+    },
+    {
+      description:
+        "Tapping to collapse a long post body would leave you in a random spot instead of scrolling you to the top of the comments.",
+    },
+    {
+      description:
+        "Wiki pages could sometimes fail to load if your account settings were set to redirect to old Reddit.",
+    },
+    {
+      description:
+        "Hydra would display an unhelpful error message when submitting a post without a flair to a subreddit that requires post flairs.",
+    },
+    {
+      description:
+        "The iOS post tab icon was slightly too tall compared to the other tab icons.",
     },
   ] as { description: string }[],
   notes: [] as string[],
