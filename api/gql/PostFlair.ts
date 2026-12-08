@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 
-import { defineOperation, gql } from "./GqlApi";
+import { defineQuery, gql } from "./GqlApi";
 import { getSubredditInfo } from "./SubredditAccess";
 import { PostFlair } from "../PostFlair";
 
-const GetPostFlairs = defineOperation(
+const GetPostFlairs = defineQuery(
   "GetPostFlairs",
   "06e921b63ee516eb478e1e298bc4d248ab07c26062bef08631a1acc967eaac0f",
 );
 
-const GetPostFlairSettings = defineOperation(
+const GetPostFlairSettings = defineQuery(
   "GetPostFlairSettings",
   "1a95d8e48fc3fef3fb1eb105254e148bdcd5ff9d0604751a0905f8b28b381cd3",
 );

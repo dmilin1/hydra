@@ -1,6 +1,6 @@
 import { ImageSource } from "expo-image";
 
-import { defineOperation, gql, GqlOperation } from "./GqlApi";
+import { defineQuery, gql, GqlOperation } from "./GqlApi";
 import { checkSubredditAccess } from "./SubredditAccess";
 import { contentToHtml } from "./RichText";
 import { Flair } from "../Flair";
@@ -20,28 +20,28 @@ import URL, { OpenGraphData } from "../../utils/URL";
  * old Reddit.
  */
 
-const HomeFeedSdui = defineOperation(
+const HomeFeedSdui = defineQuery(
   "HomeFeedSdui",
   "03d0ec0f2674005fe6c9777f952bd063ea2236527794344d4579fec8a669bea0",
 );
 
-const PopularFeedSdui = defineOperation(
+const PopularFeedSdui = defineQuery(
   "PopularFeedSdui",
   "effee8db2d66287bea4e08a3ccf3a5fcb2db245c363be6fe50a3ba01e9962a24",
 );
 
-const SubredditFeedSdui = defineOperation(
+const SubredditFeedSdui = defineQuery(
   "SubredditFeedSdui",
   "45faffc9969af3d623a079e279c9d9a535b6f877809426a9a8ed203f046a23f0",
 );
 
 // Multireddits ("custom feeds" in Reddit's app).
-const CustomFeedSdui = defineOperation(
+const CustomFeedSdui = defineQuery(
   "CustomFeedSdui",
   "5a7d82da6ae429dcc26d7e7f0530c09dabc27f140db52c44312d6c9a5fac5a04",
 );
 
-const PostsByIds = defineOperation(
+const PostsByIds = defineQuery(
   "PostsByIds",
   "b210ea1d852cdc2c25d9bff2d9fa8a406e1a968f36392798812f336694ac27f4",
 );

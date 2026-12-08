@@ -1,4 +1,4 @@
-import { assertOk, defineOperation, gql } from "./GqlApi";
+import { assertOk, defineOperation, defineQuery, gql } from "./GqlApi";
 import { loadPage } from "./Paging";
 import { formatStandaloneComment, getCommentsByIds } from "./PostDetail";
 import {
@@ -38,47 +38,47 @@ const UpdateProfileFollowState = defineOperation(
   "5b5bcb2267013236e67b37c4a7341a157467777c2de5599bfed135ed8ea30eba",
 );
 
-const GetAccount = defineOperation(
+const GetAccount = defineQuery(
   "GetAccount",
   "b5ad6715b375f0a4c5347979f1237364025b78028b90a8a618e9b1e8036b26ef",
 );
 
-const UserProfile = defineOperation(
+const UserProfile = defineQuery(
   "UserProfile",
   "a05c628c5469c6b107c85988a8b1d0b79a2e7b6150ebd3a449c67e226e975ddc",
 );
 
-const SubmittedPostsFeedSdui = defineOperation(
+const SubmittedPostsFeedSdui = defineQuery(
   "SubmittedPostsFeedSdui",
   "d973adb1955e30c12e200bd2dbe843172276aebbae0ff1a8dda76f0ad19a0605",
 );
 
-const SubmittedComments = defineOperation(
+const SubmittedComments = defineQuery(
   "SubmittedComments",
   "e1b37f521fb40af2120946b70e7fbf6a3d924db2abaf28ff2164d4cfacca28db",
 );
 
-const SavedPostsFeedSdui = defineOperation(
+const SavedPostsFeedSdui = defineQuery(
   "SavedPostsFeedSdui",
   "929e762251408c04a8734d2ba51128c733dbabad9b8bbb313f919e2fd3ae54ce",
 );
 
-const SavedComments = defineOperation(
+const SavedComments = defineQuery(
   "SavedComments",
   "f59debcda8c989bcd661947fb7cb311559d1d9df8329ef000dc31817a399de81",
 );
 
-const UpvotedPosts = defineOperation(
+const UpvotedPosts = defineQuery(
   "UpvotedPosts",
   "4997de5649516763ab57f3f70eeba4c7638978c8613fc81c3212b1b5dbd0497e",
 );
 
-const DownvotedPosts = defineOperation(
+const DownvotedPosts = defineQuery(
   "DownvotedPosts",
   "8e0d27e0f698b8718928bc8ebb0c5b5690b51bceb862db7ce4c7da6c4deef0f5",
 );
 
-const HiddenPosts = defineOperation(
+const HiddenPosts = defineQuery(
   "HiddenPosts",
   "7548e75ad724b6888e7901b3a757d5111008c02624af20b0141b40fdca6276d2",
 );

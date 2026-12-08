@@ -19,11 +19,22 @@ const GQL_URL = "https://cf.gql-fed.reddit.com/";
 export type GqlOperation = {
   name: string;
   hash: string;
+  /** Retried on network failures and 5xx responses. */
+  retry?: boolean;
 };
 
+/** A write. Never retried, since a lost response may still have posted it. */
 export function defineOperation(name: string, hash: string): GqlOperation {
   return { name, hash };
 }
+
+/** A read, safe to send again. */
+export function defineQuery(name: string, hash: string): GqlOperation {
+  return { name, hash, retry: true };
+}
+
+// Not on 429s or other 4xx: a retry would only add to a rate limit.
+const RETRY_DELAYS_MS = [1000, 3000];
 
 type GqlErrorItem = {
   message: string;
@@ -89,6 +100,23 @@ async function send(
   });
 }
 
+async function sendWithRetry(...args: Parameters<typeof send>) {
+  const [operation] = args;
+  for (let attempt = 0; ; attempt++) {
+    const canRetry = operation.retry && attempt < RETRY_DELAYS_MS.length;
+    try {
+      const res = await send(...args);
+      if (res.status < 500 || !canRetry) return res;
+    } catch (e) {
+      // safeFetch rejects with a TypeError when the connection fails or times out.
+      if (!(e instanceof TypeError) || !canRetry) throw e;
+    }
+    await new Promise((resolve) =>
+      setTimeout(resolve, RETRY_DELAYS_MS[attempt]),
+    );
+  }
+}
+
 /**
  * Runs a GraphQL operation as the logged in user and returns its `data`.
  *
@@ -102,7 +130,7 @@ export async function gql(
   options: GqlOptions = {},
 ): Promise<any> {
   const token = await getWebToken();
-  let res = await send(operation, variables, token, options);
+  let res = await sendWithRetry(operation, variables, token, options);
   if (res.status === 401 || res.status === 403) {
     // Reddit's edge rejects invalid or revoked tokens with a 403 HTML page
     // (401 means no token at all). Retry once with a new token, unless this
@@ -112,7 +140,9 @@ export async function gql(
       if (e instanceof RecentTokenRejectedError) return null;
       throw e;
     });
-    if (newToken) res = await send(operation, variables, newToken, options);
+    if (newToken) {
+      res = await sendWithRetry(operation, variables, newToken, options);
+    }
   }
 
   let json: GqlResponse;

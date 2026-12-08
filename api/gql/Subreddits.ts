@@ -1,8 +1,8 @@
-import { assertOk, defineOperation, gql } from "./GqlApi";
+import { assertOk, defineOperation, defineQuery, gql } from "./GqlApi";
 import { getAvailableSubreddit } from "./SubredditAccess";
 import { Subreddits, SubredditListItem } from "../Subreddits";
 
-const UserSubreddits = defineOperation(
+const UserSubreddits = defineQuery(
   "UserSubreddits",
   "333abc2dc448cbfa598f984225c4a05a69c70db0ed55d88a33a526d5403389ef",
 );

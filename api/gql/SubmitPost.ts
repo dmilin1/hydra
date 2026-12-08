@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { defineOperation, gql } from "./GqlApi";
+import { defineOperation, defineQuery, gql } from "./GqlApi";
 import { getSubredditInfo } from "./SubredditAccess";
 import { modifyStat, Stat } from "../../db/functions/Stats";
 
@@ -11,7 +11,7 @@ const CreateSubredditPost = defineOperation(
   "637a0679b68fc92f3372181ea344ce3ce29cd95bccd2e65f9cad8fb08ddafdd2",
 );
 
-const GetPostRequirements = defineOperation(
+const GetPostRequirements = defineQuery(
   "GetPostRequirements",
   "14fa43cbc60350ab4e53884daf2237da0df83eebe6ed3b90ee79938455f0b9db",
 );

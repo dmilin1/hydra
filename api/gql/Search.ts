@@ -1,4 +1,4 @@
-import { defineOperation, gql } from "./GqlApi";
+import { defineQuery, gql } from "./GqlApi";
 import { loadPage } from "./Paging";
 import { formatStandaloneComment, getCommentsByIds } from "./PostDetail";
 import { formatSubredditBase } from "./Subreddits";
@@ -11,29 +11,29 @@ import { User } from "../User";
 import RedditURL from "../../utils/RedditURL";
 import Time from "../../utils/Time";
 
-const SearchPosts = defineOperation(
+const SearchPosts = defineQuery(
   "SearchPosts",
   "c3d31b88bfa15180fdcd0c8f6f13b8c0e131d0c981c9b9c8a7c537ddd0ed3348",
 );
 
-const SearchPeople = defineOperation(
+const SearchPeople = defineQuery(
   "SearchPeople",
   "db3607c1a7deea8441614a053c5f434f60da0c8c931db952f819a59d534d9743",
 );
 
 // Reddit's app uses this for its "choose a community" picker. Its full search
 // screen uses DynamicSearch, which returns server-driven layout pieces.
-const CommunityPickerSearchPaginated = defineOperation(
+const CommunityPickerSearchPaginated = defineQuery(
   "CommunityPickerSearchPaginated",
   "b58025ad0c98bdb93e9dc1db909accf440573bd7d3a48d2c73a02e96d33f1943",
 );
 
-const SearchComments = defineOperation(
+const SearchComments = defineQuery(
   "SearchComments",
   "168fc25b93376ff2f4f2087770b6b26ee8ce2ea1c404c2ca0e8a7596ccc735ce",
 );
 
-const ExploreFeedSdui = defineOperation(
+const ExploreFeedSdui = defineQuery(
   "ExploreFeedSdui",
   "78c98e9b4f7845ebe3bd5a22f614a84fb77b9e0bd527a73bbf1eb4a8b348183e",
 );

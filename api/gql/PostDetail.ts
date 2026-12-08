@@ -1,4 +1,4 @@
-import { defineOperation, gql } from "./GqlApi";
+import { defineQuery, gql } from "./GqlApi";
 import {
   formatAuthorFlair,
   formatPost,
@@ -22,7 +22,7 @@ import Time from "../../utils/Time";
  * loadMoreComments() loads by cursor.
  */
 
-const PostComments = defineOperation(
+const PostComments = defineQuery(
   "PostComments",
   "8a25ae56c1d4813102f4eded0c427b99f46f6a63f77630e78767f27ef5186f1f",
 );
@@ -104,7 +104,7 @@ type CommentParent = {
 
 type PostInfo = { title: string; link: string; subreddit: string };
 
-const LiveCommentsByIds = defineOperation(
+const LiveCommentsByIds = defineQuery(
   "LiveCommentsByIds",
   "f6ea957fbe5df4386492b6f153c90e8f0f3d2d3556e908e4e4eb9c5afdb1ffa1",
 );

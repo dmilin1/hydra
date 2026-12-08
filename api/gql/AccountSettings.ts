@@ -1,4 +1,4 @@
-import { assertOk, defineOperation, gql } from "./GqlApi";
+import { assertOk, defineOperation, defineQuery, gql } from "./GqlApi";
 import { getCurrentUserId } from "./WebToken";
 import KeyStore from "../../utils/KeyStore";
 
@@ -26,7 +26,7 @@ const READ_NAMES: Partial<
   isNsfwEnabled: "isNsfwContentShown",
 };
 
-const GetAccountPreferences = defineOperation(
+const GetAccountPreferences = defineQuery(
   "GetAccountPreferences",
   "dab05e88583988e98f4abbc9c93076fb7ae1babd0f641d6f9c03702ac6258425",
 );

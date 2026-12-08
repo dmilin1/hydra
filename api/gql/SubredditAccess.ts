@@ -1,6 +1,6 @@
 import { Alert } from "react-native";
 
-import { assertOk, defineOperation, gql } from "./GqlApi";
+import { assertOk, defineOperation, defineQuery, gql } from "./GqlApi";
 import { getCurrentUserId } from "./WebToken";
 import {
   BannedSubredditError,
@@ -15,7 +15,7 @@ import {
  * a subreddit.
  */
 
-const SubredditInfoByName = defineOperation(
+const SubredditInfoByName = defineQuery(
   "SubredditInfoByName",
   "8c1815b07b762aee3c086cc84306f14b3907018e9ee152046c8e4d08ad4c7b88",
 );

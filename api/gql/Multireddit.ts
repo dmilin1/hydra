@@ -1,4 +1,4 @@
-import { assertOk, defineOperation, gql } from "./GqlApi";
+import { assertOk, defineOperation, defineQuery, gql } from "./GqlApi";
 import { getAvailableSubreddit } from "./SubredditAccess";
 import {
   formatFollowedUser,
@@ -9,7 +9,7 @@ import { webGql } from "./WebGqlApi";
 import { Multi } from "../Multireddit";
 import { SubredditListItem } from "../Subreddits";
 
-const MyAuthoredMultireddits = defineOperation(
+const MyAuthoredMultireddits = defineQuery(
   "MyAuthoredMultireddits",
   "39752da7022860e18d1b899324d28ee4cd2571e07f8fa2049a6905d525e4f9b7",
 );
@@ -19,7 +19,7 @@ const AddSubredditsToMultireddit = defineOperation(
   "3dbe9de6840b240e9e45480e384fdc52dd3ea633afd18b1984a8d3dc0381fb3e",
 );
 
-const GetProfilePostFlairTemplates = defineOperation(
+const GetProfilePostFlairTemplates = defineQuery(
   "GetProfilePostFlairTemplates",
   "2802ebddb0635b51e36e2b6e49002f184e78df0fd5c433105a0070859d71c239",
 );

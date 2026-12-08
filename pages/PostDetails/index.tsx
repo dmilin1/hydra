@@ -83,18 +83,20 @@ function PostDetails(props: PostDetailsProps) {
     }, 500);
   }, []);
 
+  const refreshControl = (
+    <RefreshControl
+      tintColor={refreshControlColor}
+      refreshing={refreshing}
+      onRefresh={() => loadPostDetails()}
+    />
+  );
+
   return (
     <View style={styles.postDetailsOuterContainer}>
       {postDetail ? (
         <TabBarScrollView
           ref={scrollView}
-          refreshControl={
-            <RefreshControl
-              tintColor={refreshControlColor}
-              refreshing={refreshing}
-              onRefresh={() => loadPostDetails()}
-            />
-          }
+          refreshControl={refreshControl}
           onScroll={(e) => handleScrollForTabBar(e)}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -165,10 +167,16 @@ function PostDetails(props: PostDetailsProps) {
           <TabBarSpacer />
         </TabBarScrollView>
       ) : loadError ? (
-        <AccessFailureComponent
-          accessFailure={loadError}
-          contentName={new RedditURL(url).getSubreddit()}
-        />
+        // Scrollable so a failed load can be retried with pull to refresh.
+        <TabBarScrollView
+          refreshControl={refreshControl}
+          contentContainerStyle={styles.loadErrorContainer}
+        >
+          <AccessFailureComponent
+            accessFailure={loadError}
+            contentName={new RedditURL(url).getSubreddit()}
+          />
+        </TabBarScrollView>
       ) : (
         <ActivityIndicator size="small" />
       )}
@@ -187,6 +195,10 @@ export default function PostDetailsPage(props: PostDetailsProps) {
 const styles = StyleSheet.create({
   postDetailsOuterContainer: {
     flex: 1,
+    justifyContent: "center",
+  },
+  loadErrorContainer: {
+    flexGrow: 1,
     justifyContent: "center",
   },
   commentsPlaceholder: {

@@ -1,9 +1,9 @@
-import { defineOperation, gql } from "./GqlApi";
+import { defineQuery, gql } from "./GqlApi";
 import { contentToHtml } from "./RichText";
 import { checkSubredditAccess, getSubredditInfo } from "./SubredditAccess";
 import { Rule, Sidebar } from "../SubredditDetails";
 
-const GetSubredditRules = defineOperation(
+const GetSubredditRules = defineQuery(
   "GetSubredditRules",
   "31711128de3533e8c03ad64c7b5229e6524b8c194995de8c817ef934a1f5331c",
 );

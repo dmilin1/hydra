@@ -1,4 +1,4 @@
-import { assertOk, defineOperation, gql } from "./GqlApi";
+import { assertOk, defineOperation, defineQuery, gql } from "./GqlApi";
 import { loadPage } from "./Paging";
 import { formatStandaloneComment, getCommentsByIds } from "./PostDetail";
 import { getRawPostsByIds, parseTime } from "./Posts";
@@ -10,7 +10,7 @@ import { CommentReply } from "../Inbox";
  * only replies and username mentions, like the old inbox's comment replies.
  */
 
-const GetInboxNotificationFeedV2 = defineOperation(
+const GetInboxNotificationFeedV2 = defineQuery(
   "GetInboxNotificationFeedV2",
   "bfb3b015837f416e9ceb15d8c8082cd6bfc727124e8ac969eb25332c331ee614",
 );
