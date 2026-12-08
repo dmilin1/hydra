@@ -20,7 +20,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 
 import { uploadImage } from "../../api/gql/Media";
-import { CaptchaError, submitPost } from "../../api/gql/SubmitPost";
+import {
+  CaptchaError,
+  submitPost,
+  usePostRequirements,
+} from "../../api/gql/SubmitPost";
 import { ModalContext } from "../../contexts/ModalContext";
 import { ThemeContext } from "../../contexts/SettingsContexts/ThemeContext";
 import { useDraftState } from "../../db/functions/Drafts";
@@ -56,6 +60,10 @@ export default function NewPostEditor({
   const openContextMenu = useContextMenu();
 
   const allowedPostFlairs = useAllowedPostFlairs(subreddit);
+  const requirements = usePostRequirements(subreddit);
+  // Like the official app, only demand a flair the user can actually pick.
+  const isFlairRequired =
+    !!requirements?.isFlairRequired && allowedPostFlairs.length > 0;
 
   const [title, setTitle, clearTitleDraft] = useDraftState(
     DRAFT_PREFIX + "title-" + subreddit,
@@ -79,8 +87,9 @@ export default function NewPostEditor({
   const sendReplies = storedSendReplies ?? true;
 
   const selectFlair = async () => {
+    const flairNames = allowedPostFlairs.map((flair) => flair.text);
     const flair = await openContextMenu({
-      options: ["No Flair", ...allowedPostFlairs.map((flair) => flair.text)],
+      options: isFlairRequired ? flairNames : ["No Flair", ...flairNames],
     });
     if (flair === "No Flair") {
       setSelectedFlair(null);
@@ -89,7 +98,33 @@ export default function NewPostEditor({
     }
   };
 
+  const getRequirementProblem = () => {
+    if (isFlairRequired && !selectedFlair) {
+      return `r/${subreddit} requires a flair. Tap "Flair Required" next to the title to pick one.`;
+    }
+    if (
+      kind === "self" &&
+      requirements?.bodyPolicy === "REQUIRED" &&
+      !text.trim()
+    ) {
+      return `r/${subreddit} requires text in the body of text posts.`;
+    }
+    if (
+      kind === "self" &&
+      requirements?.bodyPolicy === "NOT_ALLOWED" &&
+      text.trim()
+    ) {
+      return `r/${subreddit} doesn't allow text in the body of posts. Remove it to post.`;
+    }
+    return null;
+  };
+
   const submit = async () => {
+    const problem = getRequirementProblem();
+    if (problem) {
+      Alert.alert("Can't submit post yet", problem);
+      return;
+    }
     setIsSubmitting(true);
     try {
       const newPostUrl = await submitPost(
@@ -322,7 +357,8 @@ export default function NewPostEditor({
                     onPress={() => selectFlair()}
                   >
                     <Text style={{ color: theme.buttonText }} numberOfLines={1}>
-                      {selectedFlair?.text ?? "Select Flair"}
+                      {selectedFlair?.text ??
+                        (isFlairRequired ? "Flair Required" : "Select Flair")}
                     </Text>
                   </Touchable>
                 )}
@@ -359,7 +395,13 @@ export default function NewPostEditor({
                   <MarkdownEditor
                     setText={setText}
                     text={text}
-                    placeholder="Write your post..."
+                    placeholder={
+                      requirements?.bodyPolicy === "REQUIRED"
+                        ? "Write your post (required)..."
+                        : requirements?.bodyPolicy === "NOT_ALLOWED"
+                          ? "Leave empty: this subreddit only allows a title"
+                          : "Write your post..."
+                    }
                     showCustomThemeOption={new RedditURL(
                       `https://www.reddit.com/r/${subreddit}`,
                     ).supportsSharingThemes()}

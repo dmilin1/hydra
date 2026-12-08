@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react";
+
 import { defineOperation, gql } from "./GqlApi";
+import { getSubredditInfo } from "./SubredditAccess";
 import { modifyStat, Stat } from "../../db/functions/Stats";
 
 export class CaptchaError extends Error {}
@@ -7,6 +10,56 @@ const CreateSubredditPost = defineOperation(
   "CreateSubredditPost",
   "637a0679b68fc92f3372181ea344ce3ce29cd95bccd2e65f9cad8fb08ddafdd2",
 );
+
+const GetPostRequirements = defineOperation(
+  "GetPostRequirements",
+  "14fa43cbc60350ab4e53884daf2237da0df83eebe6ed3b90ee79938455f0b9db",
+);
+
+export type PostRequirements = {
+  isFlairRequired: boolean;
+  bodyPolicy: "NONE" | "REQUIRED" | "NOT_ALLOWED";
+};
+
+/**
+ * A subreddit's rules for new posts. Reddit rejects a post that breaks them
+ * with a bare HTTP 400 INVALID_INPUT, so the composer has to check them first.
+ */
+export async function getPostRequirements(
+  subreddit: string,
+): Promise<PostRequirements | null> {
+  const info = await getSubredditInfo(subreddit);
+  if (!info?.id) return null;
+  const data = await gql(GetPostRequirements, { subredditId: info.id });
+  const requirements = data.subredditInfoById?.postRequirements;
+  if (!requirements) return null;
+  return {
+    isFlairRequired: !!requirements.isFlairRequired,
+    bodyPolicy:
+      requirements.bodyRestrictionPolicy === "REQUIRED" ||
+      requirements.bodyRestrictionPolicy === "NOT_ALLOWED"
+        ? requirements.bodyRestrictionPolicy
+        : "NONE",
+  };
+}
+
+export function usePostRequirements(
+  subreddit: string,
+): PostRequirements | null {
+  const [requirements, setRequirements] = useState<PostRequirements | null>(
+    null,
+  );
+
+  useEffect(() => {
+    setRequirements(null);
+    // Without them, posting still works; Reddit's error is just less clear.
+    getPostRequirements(subreddit)
+      .then(setRequirements)
+      .catch(() => {});
+  }, [subreddit]);
+
+  return requirements;
+}
 
 function randomId(): string {
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
