@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import { assertOk, defineOperation, defineQuery, gql } from "./GqlApi";
 import { getCurrentUserId } from "./WebToken";
 import {
+  AgeVerificationRequiredError,
   BannedSubredditError,
   PrivateSubredditError,
   SubredditDoesNotExistError,
@@ -143,10 +144,11 @@ export async function getAvailableSubreddit(subreddit: string): Promise<any> {
 }
 
 /**
- * Checks whether a subreddit's posts can be shown. Throws BannedSubredditError
- * or PrivateSubredditError when the subreddit is unavailable, and asks the
- * user to opt in to quarantined and gated subreddits (every time until they
- * do, like Reddit's old API).
+ * Checks whether a subreddit's posts can be shown. Throws BannedSubredditError,
+ * PrivateSubredditError or AgeVerificationRequiredError (Reddit hides adult
+ * subreddits from accounts it hasn't age-verified) when the subreddit is
+ * unavailable, and asks the user to opt in to quarantined and gated
+ * subreddits (every time until they do, like Reddit's old API).
  *
  * "optedIn" means the user just opted in, so the feed should be loaded again.
  */
@@ -164,6 +166,15 @@ export async function checkSubredditAccess(
     case "PRIVATE":
     case "GOLD_ONLY":
       throw new PrivateSubredditError();
+    case "UNAVAILABLE_AGE":
+    case "UNVERIFIED_AGE":
+    case "UNDERAGE":
+    case "UNDER_VERIFIED_AGE":
+    case "UNAVAILABLE_UNVERIFIED_AGE":
+      // The user can verify their age on Reddit's website, so check again
+      // next time instead of keeping this for the session.
+      statusCache.delete(key);
+      throw new AgeVerificationRequiredError();
     case "QUARANTINED":
       return await sharedPrompt(key, () =>
         promptOptIn(info.quarantineMessage?.markdown, async () => {

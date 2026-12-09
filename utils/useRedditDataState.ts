@@ -2,6 +2,7 @@ import { DependencyList, useContext, useEffect, useRef, useState } from "react";
 
 import { RedditDataObject } from "../api/RedditData";
 import {
+  AgeVerificationRequiredError,
   BannedSubredditError,
   PrivateSubredditError,
   SubredditDoesNotExistError,
@@ -43,6 +44,7 @@ const filterExisting = async <T extends RedditDataObject>(
 export type AccessFailure =
   | BannedSubredditError
   | PrivateSubredditError
+  | AgeVerificationRequiredError
   | SubredditDoesNotExistError
   | BannedUserError
   | UserDoesNotExistError
@@ -52,6 +54,7 @@ export function isAccessFailure(e: unknown): e is AccessFailure {
   return (
     e instanceof BannedSubredditError ||
     e instanceof PrivateSubredditError ||
+    e instanceof AgeVerificationRequiredError ||
     e instanceof SubredditDoesNotExistError ||
     e instanceof BannedUserError ||
     e instanceof UserDoesNotExistError ||

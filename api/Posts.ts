@@ -74,6 +74,14 @@ export class PrivateSubredditError extends Error {
   }
 }
 
+export class AgeVerificationRequiredError extends Error {
+  name: "AgeVerificationRequiredError";
+  constructor() {
+    super("AgeVerificationRequiredError");
+    this.name = "AgeVerificationRequiredError";
+  }
+}
+
 export class SubredditDoesNotExistError extends Error {
   name: "SubredditDoesNotExistError";
   constructor() {

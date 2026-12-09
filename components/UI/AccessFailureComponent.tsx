@@ -27,6 +27,7 @@ export default function AccessFailureComponent({
   const errorMessageMap = {
     PrivateSubredditError: `🔑 r/${contentName} has been set to private by its subreddit moderators`,
     BannedSubredditError: `🚫 r/${contentName} has been banned by Reddit Administrators for breaking Reddit rules`,
+    AgeVerificationRequiredError: `🔞 Reddit requires age verification to see r/${contentName}. Log in to your Reddit account in a browser and verify your age there, then open r/${contentName} again.`,
     SubredditDoesNotExistError: `🤷 r/${contentName} does not exist`,
     NotLoggedInError: `🔑 Log in to a Reddit account to see this`,
     UserDoesNotExistError: `🚫 ${contentName} does not exist`,
