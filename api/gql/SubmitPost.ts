@@ -98,7 +98,9 @@ export async function submitPost(
       isClubContent: false,
       postSet: {},
       correlationId: randomId(),
-      ...(flairId ? { flair: { templateId: flairId } } : {}),
+      // FlairInput {id, text}: PostFlairInput's `templateId` is rejected here
+      // as INVALID_INPUT.
+      ...(flairId ? { flair: { id: flairId } } : {}),
       ...(kind === "self"
         ? { content: { markdown: content } }
         : kind === "link"
