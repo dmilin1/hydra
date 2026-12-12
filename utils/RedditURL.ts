@@ -19,8 +19,9 @@ import {
 } from "../constants/SettingsKeys";
 import { USER_AGENT } from "../api/UserAgent";
 
-// Reddit serves some accounts Cloudflare hosts (cf.preview.redd.it) for the same images.
-const IMAGE_HOST = /^https:\/\/(cf\.)?(i|preview)\.redd\.it\//;
+// Reddit serves some accounts Cloudflare hosts (cf.preview.redd.it) for the same images,
+// and newer image posts link to media.redd.it/v1/.
+const IMAGE_HOST = /^https:\/\/(cf\.)?(i|preview|media)\.redd\.it\//;
 
 // CLASSIC is old Reddit's front page.
 export type HomeFeed = "FOLLOWING" | "FOR_YOU" | "CLASSIC";
