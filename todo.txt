@@ -29,12 +29,26 @@
 - 🐛 Figure out why Google sign in is missing in the login screen
 
 ### Easy
-- 🚀 Enable gallery mode for saved posts
-
 - 🐛 Editing a comment on the user page then clicking the link causes a crash
 
 - 🐛 Favorite subreddits you aren't subscribed to
 
-- 🐛 Giant emoji in comments (https://discord.com/channels/1257191666771558492/1257773342283268297/1346887957612593272)
-
 - 🐛 "x" button on certain modals doesn't work with Apple Pencil (https://discord.com/channels/1257191666771558492/1257773342283268297/1448156327586173110)
+
+
+### Next
+- 🚀 Better startup flow for new users who haven't signed in yet
+
+- 🚀 Changeable width setting for share as image
+
+- 🚀 Allow body text in image posts (maybe only some subreddits support this?)
+
+- 🚀 Show awards in posts and comments
+
+- 🚀 Smarter translation for multilingual users. Maybe a per subreddit setting?
+
+- 🚀 Pricing changes ($2.99 -> $3.99 per month, $34.99 per year, $99.99 lifetime)
+
+- 🐛 Comment gifs are jank. Figure out why. (https://www.reddit.com/r/kingdomcome/comments/1j42qja/kcd2_my_girlfriend_and_i_played_dice_in_real_and/mg56dzs/)
+
+- 🐛 Hide navbar on iPhone Duo when in media viewer (https://discord.com/channels/1257191666771558492/1257773342283268297/1581450925019500656)
