@@ -119,7 +119,9 @@ export default function CommentTopBar({
           style={[styles.flairContainer, { backgroundColor: theme.divider }]}
           activeOpacity={0.2}
           animationDuration={{ in: 0, out: 150 }}
-          onPress={() => alert(comment.flair?.text ?? "No flair text")}
+          onPress={() =>
+            Alert.alert("Flair", comment.flair?.text ?? "No flair text")
+          }
         >
           {comment.flair.emojis.map((emoji, index) => (
             <Image
