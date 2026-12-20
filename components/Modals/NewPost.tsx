@@ -74,8 +74,18 @@ export default function NewPostEditor({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [kind, setKind] = useState<PostType>("self");
 
+  const [linkUrl, setLinkUrl] = useState("");
   const [isUploadingImg, setIsUploadingImg] = useState(false);
-  const [localImgUrl, setLocalImgUrl] = useState<string>();
+  const [uploadedImg, setUploadedImg] = useState<{
+    url: string;
+    localUri: string;
+    aspectRatio: number;
+  }>();
+  // Link and image posts can have a body too, unless the subreddit forbids
+  // bodies. A text post keeps its editor so getRequirementProblem can explain.
+  const showBody =
+    kind === "self" || requirements?.bodyPolicy !== "NOT_ALLOWED";
+  const body = showBody ? text : "";
 
   const [mediaAccess, requestMediaAccess] = useMediaLibraryPermissions();
 
@@ -131,7 +141,8 @@ export default function NewPostEditor({
         subreddit,
         kind,
         title,
-        text,
+        body,
+        kind === "link" ? linkUrl : (uploadedImg?.url ?? ""),
         selectedFlair?.id,
         sendReplies,
       );
@@ -153,8 +164,8 @@ export default function NewPostEditor({
               isPreferred: true,
               onPress: () => {
                 setSubmitThroughBrowser(true);
-                if (kind === "self" && text) {
-                  Clipboard.setStringAsync(text);
+                if (body) {
+                  Clipboard.setStringAsync(body);
                   Alert.alert(
                     "Your post's body has been copied to your clipboard.",
                   );
@@ -201,8 +212,14 @@ export default function NewPostEditor({
     const imageAsset = result.assets[0];
     setIsUploadingImg(true);
     try {
-      setText(await uploadImage(imageAsset));
-      setLocalImgUrl(imageAsset.uri);
+      setUploadedImg({
+        url: await uploadImage(imageAsset),
+        localUri: imageAsset.uri,
+        aspectRatio:
+          imageAsset.width && imageAsset.height
+            ? imageAsset.width / imageAsset.height
+            : 1,
+      });
     } catch (e) {
       console.error("Image upload failed", e);
       Alert.alert(
@@ -390,17 +407,78 @@ export default function NewPostEditor({
                   }}
                 />
               </Touchable>
-              {kind === "self" ? (
+              {kind === "link" ? (
+                <TextInput
+                  style={[
+                    styles.urlInput,
+                    {
+                      color: theme.text,
+                      borderBottomColor: theme.divider,
+                      backgroundColor: theme.tint,
+                    },
+                  ]}
+                  placeholder="URL"
+                  placeholderTextColor={theme.verySubtleText}
+                  value={linkUrl}
+                  onChangeText={setLinkUrl}
+                  scrollEnabled={false}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="off"
+                />
+              ) : kind === "image" ? (
+                <>
+                  <Touchable
+                    style={[
+                      styles.uploadImageButton,
+                      {
+                        backgroundColor: theme.iconPrimary,
+                      },
+                    ]}
+                    activeOpacity={0.5}
+                    animationDuration={{ in: 0, out: 150 }}
+                    onPress={() => selectImage()}
+                  >
+                    {isUploadingImg ? (
+                      <ActivityIndicator size="small" color={theme.text} />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.uploadImageText,
+                          {
+                            color: theme.text,
+                          },
+                        ]}
+                      >
+                        Select Image
+                      </Text>
+                    )}
+                  </Touchable>
+                  {uploadedImg ? (
+                    <Image
+                      src={uploadedImg.localUri}
+                      style={[
+                        styles.image,
+                        { aspectRatio: uploadedImg.aspectRatio },
+                      ]}
+                      resizeMode="contain"
+                    />
+                  ) : null}
+                </>
+              ) : null}
+              {showBody && (
                 <>
                   <MarkdownEditor
                     setText={setText}
                     text={text}
                     placeholder={
-                      requirements?.bodyPolicy === "REQUIRED"
-                        ? "Write your post (required)..."
-                        : requirements?.bodyPolicy === "NOT_ALLOWED"
-                          ? "Leave empty: this subreddit only allows a title"
-                          : "Write your post..."
+                      kind !== "self"
+                        ? "Add some details (optional)..."
+                        : requirements?.bodyPolicy === "REQUIRED"
+                          ? "Write your post (required)..."
+                          : requirements?.bodyPolicy === "NOT_ALLOWED"
+                            ? "Leave empty: this subreddit only allows a title"
+                            : "Write your post..."
                     }
                     showCustomThemeOption={new RedditURL(
                       `https://www.reddit.com/r/${subreddit}`,
@@ -441,58 +519,7 @@ export default function NewPostEditor({
                     />
                   </View>
                 </>
-              ) : kind === "link" ? (
-                <TextInput
-                  style={[
-                    styles.urlInput,
-                    {
-                      color: theme.text,
-                      borderBottomColor: theme.divider,
-                      backgroundColor: theme.tint,
-                    },
-                  ]}
-                  placeholder="URL"
-                  placeholderTextColor={theme.verySubtleText}
-                  value={text}
-                  onChangeText={setText}
-                  scrollEnabled={false}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="off"
-                />
-              ) : kind === "image" ? (
-                <>
-                  <Touchable
-                    style={[
-                      styles.uploadImageButton,
-                      {
-                        backgroundColor: theme.iconPrimary,
-                      },
-                    ]}
-                    activeOpacity={0.5}
-                    animationDuration={{ in: 0, out: 150 }}
-                    onPress={() => selectImage()}
-                  >
-                    {isUploadingImg ? (
-                      <ActivityIndicator size="small" color={theme.text} />
-                    ) : (
-                      <Text
-                        style={[
-                          styles.uploadImageText,
-                          {
-                            color: theme.text,
-                          },
-                        ]}
-                      >
-                        Select Image
-                      </Text>
-                    )}
-                  </Touchable>
-                  {localImgUrl ? (
-                    <Image src={localImgUrl} style={styles.image} />
-                  ) : null}
-                </>
-              ) : null}
+              )}
             </ScrollView>
           )}
         </KeyboardAvoidingView>
@@ -608,7 +635,7 @@ const styles = StyleSheet.create({
   },
   image: {
     width: "100%",
-    flex: 1,
+    maxHeight: 400,
     marginVertical: 10,
     alignSelf: "center",
   },

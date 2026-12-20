@@ -71,9 +71,10 @@ function randomId(): string {
 type OperationError = { message?: string; code?: string; field?: string };
 
 /**
- * Submits a post. `content` is the markdown body for "self" posts, and the
- * URL for "link" posts and "image" posts (from uploadImage() in ./Media).
- * Returns the new post's URL.
+ * Submits a post. `body` is markdown; link and image posts can have one too,
+ * unless the subreddit's bodyPolicy is NOT_ALLOWED. `url` is the link for
+ * "link" posts and the uploaded image (from uploadImage() in ./Media) for
+ * "image" posts. Returns the new post's URL.
  *
  * Throws CaptchaError when Reddit asks for a captcha, and an error with
  * Reddit's message when it rejects the post.
@@ -82,7 +83,8 @@ export async function submitPost(
   subreddit: string,
   kind: "self" | "link" | "image",
   title: string,
-  content: string,
+  body: string,
+  url: string,
   flairId?: string,
   sendReplies = true,
 ): Promise<string> {
@@ -101,11 +103,15 @@ export async function submitPost(
       // FlairInput {id, text}: PostFlairInput's `templateId` is rejected here
       // as INVALID_INPUT.
       ...(flairId ? { flair: { id: flairId } } : {}),
-      ...(kind === "self"
-        ? { content: { markdown: content } }
-        : kind === "link"
-          ? { link: { url: content } }
-          : { image: { url: content } }),
+      ...(kind === "link"
+        ? { link: { url } }
+        : kind === "image"
+          ? { image: { url } }
+          : {}),
+      // Like the official app, a media post only sends content when it has a body.
+      ...(kind === "self" || body.trim()
+        ? { content: { markdown: body } }
+        : {}),
     },
   });
   const result = data.createSubredditPost;
