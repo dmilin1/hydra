@@ -7,7 +7,8 @@ import safeFetch from "../../utils/safeFetch";
 /**
  * Image uploads work like in Reddit's app: BatchCreateMediaUploadLease returns
  * a signed S3 form upload, the image is POSTed straight to S3, and S3's
- * Location is what CreateSubredditPost takes as the image URL.
+ * Location is what CreateSubredditPost takes as the image URL (a gallery
+ * takes each lease's mediaId instead).
  */
 
 const BatchCreateMediaUploadLease = defineOperation(
@@ -24,34 +25,59 @@ const MIME_TYPES: Record<string, string> = {
   "image/webp": "WEBP",
 };
 
-export async function uploadImage(
-  imageAsset: ImagePickerAsset,
-): Promise<string> {
-  const mimeType = MIME_TYPES[imageAsset.mimeType?.toLowerCase() ?? ""];
-  if (!mimeType) {
-    throw new Error(`Unsupported image type: ${imageAsset.mimeType}`);
-  }
+export type UploadedImage = {
+  /** S3's Location: what CreateSubredditPost takes for a single image. */
+  url: string;
+  /** What a gallery item takes instead. */
+  mediaId: string;
+};
+
+type Lease = {
+  uploadUrl: string;
+  uploadHeaders?: { name: string; value: string }[];
+};
+
+/** Uploads the images in parallel, after leasing them all in one request. */
+export async function uploadImages(
+  imageAssets: ImagePickerAsset[],
+): Promise<UploadedImage[]> {
+  const fileInputs = imageAssets.map((imageAsset) => {
+    const mimeType = MIME_TYPES[imageAsset.mimeType?.toLowerCase() ?? ""];
+    if (!mimeType) {
+      throw new Error(`Unsupported image type: ${imageAsset.mimeType}`);
+    }
+    return {
+      mimeType,
+      ...(imageAsset.fileSize ? { totalFileSize: imageAsset.fileSize } : {}),
+      // Reddit's app asks for ADAPTIVE, which can return a multipart lease
+      // for large files. BASIC always returns the single-request upload.
+      uploadStrategy: "BASIC",
+    };
+  });
   const data = await gql(BatchCreateMediaUploadLease, {
-    input: {
-      fileInputs: [
-        {
-          mimeType,
-          ...(imageAsset.fileSize
-            ? { totalFileSize: imageAsset.fileSize }
-            : {}),
-          // Reddit's app asks for ADAPTIVE, which can return a multipart lease
-          // for large files. BASIC always returns the single-request upload.
-          uploadStrategy: "BASIC",
-        },
-      ],
-    },
+    input: { fileInputs },
   });
   const result = data.batchCreateMediaUploadLease;
-  const lease = result?.leases?.[0]?.lease;
-  if (!result?.ok || !lease?.uploadUrl) {
+  const leases: { mediaId?: string; lease?: Lease }[] = result?.leases ?? [];
+  if (
+    !result?.ok ||
+    leases.length !== imageAssets.length ||
+    leases.some(({ mediaId, lease }) => !mediaId || !lease?.uploadUrl)
+  ) {
     throw new Error(result?.errors?.[0]?.message ?? "Failed to upload image");
   }
+  return Promise.all(
+    imageAssets.map(async (imageAsset, i) => ({
+      url: await uploadToS3(imageAsset, leases[i].lease!),
+      mediaId: leases[i].mediaId!,
+    })),
+  );
+}
 
+async function uploadToS3(
+  imageAsset: ImagePickerAsset,
+  lease: Lease,
+): Promise<string> {
   const body = new FormData();
   for (const { name, value } of lease.uploadHeaders ?? []) {
     body.append(name, value);

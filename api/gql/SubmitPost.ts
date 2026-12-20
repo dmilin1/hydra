@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { defineOperation, defineQuery, gql } from "./GqlApi";
-import { getSubredditInfo } from "./SubredditAccess";
+import { UploadedImage } from "./Media";
 import { modifyStat, Stat } from "../../db/functions/Stats";
 
 export class CaptchaError extends Error {}
@@ -11,27 +11,39 @@ const CreateSubredditPost = defineOperation(
   "637a0679b68fc92f3372181ea344ce3ce29cd95bccd2e65f9cad8fb08ddafdd2",
 );
 
-const GetPostRequirements = defineQuery(
-  "GetPostRequirements",
-  "14fa43cbc60350ab4e53884daf2237da0df83eebe6ed3b90ee79938455f0b9db",
+// The app's post composer query: the subreddit's post rules and post types.
+const PostComposerCommunity = defineQuery(
+  "PostComposerCommunity",
+  "f1a29ca73fcaa3acf880a71516c7216a73659bcc2284eabcbacd58c683608c07",
 );
+
+/** The app's limit when a subreddit sets none. */
+export const MAX_GALLERY_IMAGES = 20;
 
 export type PostRequirements = {
   isFlairRequired: boolean;
   bodyPolicy: "NONE" | "REQUIRED" | "NOT_ALLOWED";
+  /** 1 when the subreddit doesn't allow galleries. */
+  maxImages: number;
+  /** For galleries, i.e. posts with more than one image. */
+  minGalleryImages: number;
 };
 
 /**
- * A subreddit's rules for new posts. Reddit rejects a post that breaks them
- * with a bare HTTP 400 INVALID_INPUT, so the composer has to check them first.
+ * A subreddit's rules for new posts. Reddit rejects a post that breaks most of
+ * them with a bare HTTP 400 INVALID_INPUT, and doesn't check gallery rules at
+ * all, so the composer has to check them first.
  */
 export async function getPostRequirements(
   subreddit: string,
 ): Promise<PostRequirements | null> {
-  const info = await getSubredditInfo(subreddit);
-  if (!info?.id) return null;
-  const data = await gql(GetPostRequirements, { subredditId: info.id });
-  const requirements = data.subredditInfoById?.postRequirements;
+  const data = await gql(PostComposerCommunity, {
+    name: subreddit,
+    includeAllowedPostCapabilities: false,
+    includePostingEligibilityCriteria: false,
+  });
+  const info = data.subredditInfoByName;
+  const requirements = info?.postRequirements;
   if (!requirements) return null;
   return {
     isFlairRequired: !!requirements.isFlairRequired,
@@ -40,6 +52,10 @@ export async function getPostRequirements(
       requirements.bodyRestrictionPolicy === "NOT_ALLOWED"
         ? requirements.bodyRestrictionPolicy
         : "NONE",
+    maxImages: info.allAllowedPostTypes?.includes("GALLERY")
+      ? (requirements.galleryMaxItems ?? MAX_GALLERY_IMAGES)
+      : 1,
+    minGalleryImages: requirements.galleryMinItems ?? 2,
   };
 }
 
@@ -70,21 +86,24 @@ function randomId(): string {
 
 type OperationError = { message?: string; code?: string; field?: string };
 
+export type PostAttachment =
+  | { kind: "self" }
+  | { kind: "link"; url: string }
+  /** From uploadImages() in ./Media. More than one image makes a gallery. */
+  | { kind: "image"; images: UploadedImage[] };
+
 /**
  * Submits a post. `body` is markdown; link and image posts can have one too,
- * unless the subreddit's bodyPolicy is NOT_ALLOWED. `url` is the link for
- * "link" posts and the uploaded image (from uploadImage() in ./Media) for
- * "image" posts. Returns the new post's URL.
+ * unless the subreddit's bodyPolicy is NOT_ALLOWED. Returns the new post's URL.
  *
  * Throws CaptchaError when Reddit asks for a captcha, and an error with
  * Reddit's message when it rejects the post.
  */
 export async function submitPost(
   subreddit: string,
-  kind: "self" | "link" | "image",
   title: string,
   body: string,
-  url: string,
+  attachment: PostAttachment,
   flairId?: string,
   sendReplies = true,
 ): Promise<string> {
@@ -103,13 +122,20 @@ export async function submitPost(
       // FlairInput {id, text}: PostFlairInput's `templateId` is rejected here
       // as INVALID_INPUT.
       ...(flairId ? { flair: { id: flairId } } : {}),
-      ...(kind === "link"
-        ? { link: { url } }
-        : kind === "image"
-          ? { image: { url } }
+      ...(attachment.kind === "link"
+        ? { link: { url: attachment.url } }
+        : attachment.kind === "image"
+          ? // Like the official app: one image is an image post, more a gallery.
+            attachment.images.length > 1
+            ? {
+                gallery: {
+                  items: attachment.images.map(({ mediaId }) => ({ mediaId })),
+                },
+              }
+            : { image: { url: attachment.images[0]?.url } }
           : {}),
       // Like the official app, a media post only sends content when it has a body.
-      ...(kind === "self" || body.trim()
+      ...(attachment.kind === "self" || body.trim()
         ? { content: { markdown: body } }
         : {}),
     },

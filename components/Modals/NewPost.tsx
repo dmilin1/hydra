@@ -19,9 +19,11 @@ import { Touchable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 
-import { uploadImage } from "../../api/gql/Media";
+import { UploadedImage, uploadImages } from "../../api/gql/Media";
 import {
   CaptchaError,
+  MAX_GALLERY_IMAGES,
+  PostAttachment,
   submitPost,
   usePostRequirements,
 } from "../../api/gql/SubmitPost";
@@ -76,11 +78,11 @@ export default function NewPostEditor({
 
   const [linkUrl, setLinkUrl] = useState("");
   const [isUploadingImg, setIsUploadingImg] = useState(false);
-  const [uploadedImg, setUploadedImg] = useState<{
-    url: string;
-    localUri: string;
-    aspectRatio: number;
-  }>();
+  const [images, setImages] = useState<
+    (UploadedImage & { localUri: string })[]
+  >([]);
+  // Until the requirements load, allow a gallery; submit checks the real cap.
+  const maxImages = requirements?.maxImages ?? MAX_GALLERY_IMAGES;
   // Link and image posts can have a body too, unless the subreddit forbids
   // bodies. A text post keeps its editor so getRequirementProblem can explain.
   const showBody =
@@ -126,6 +128,20 @@ export default function NewPostEditor({
     ) {
       return `r/${subreddit} doesn't allow text in the body of posts. Remove it to post.`;
     }
+    if (kind === "image") {
+      if (images.length === 0) {
+        return "Select an image to post.";
+      }
+      if (images.length > maxImages) {
+        return maxImages === 1
+          ? `r/${subreddit} doesn't allow galleries. Remove images until only one is left.`
+          : `r/${subreddit} allows at most ${maxImages} images in a post.`;
+      }
+      const minGalleryImages = requirements?.minGalleryImages ?? 2;
+      if (images.length > 1 && images.length < minGalleryImages) {
+        return `r/${subreddit} requires at least ${minGalleryImages} images in a gallery.`;
+      }
+    }
     return null;
   };
 
@@ -137,12 +153,17 @@ export default function NewPostEditor({
     }
     setIsSubmitting(true);
     try {
+      const attachment: PostAttachment =
+        kind === "link"
+          ? { kind, url: linkUrl }
+          : kind === "image"
+            ? { kind, images }
+            : { kind };
       const newPostUrl = await submitPost(
         subreddit,
-        kind,
         title,
         body,
-        kind === "link" ? linkUrl : (uploadedImg?.url ?? ""),
+        attachment,
         selectedFlair?.id,
         sendReplies,
       );
@@ -185,7 +206,7 @@ export default function NewPostEditor({
     }
   };
 
-  const selectImage = async () => {
+  const selectImages = async () => {
     if (!mediaAccess?.granted && !mediaAccess?.canAskAgain) {
       Alert.alert(
         "Permission Denied",
@@ -202,24 +223,32 @@ export default function NewPostEditor({
         return;
       }
     }
+    const remaining = maxImages - images.length;
+    if (remaining <= 0) {
+      return;
+    }
     const result = await launchImageLibraryAsync({
       // Forces iOS to convert HEIC to JPEG
       quality: 0.9999,
+      allowsMultipleSelection: remaining > 1,
+      selectionLimit: remaining,
+      orderedSelection: true,
     });
     if (result.canceled) {
       return;
     }
-    const imageAsset = result.assets[0];
+    // Not every Android picker honors selectionLimit.
+    const imageAssets = result.assets.slice(0, remaining);
     setIsUploadingImg(true);
     try {
-      setUploadedImg({
-        url: await uploadImage(imageAsset),
-        localUri: imageAsset.uri,
-        aspectRatio:
-          imageAsset.width && imageAsset.height
-            ? imageAsset.width / imageAsset.height
-            : 1,
-      });
+      const uploaded = await uploadImages(imageAssets);
+      setImages((current) => [
+        ...current,
+        ...uploaded.map((image, i) => ({
+          ...image,
+          localUri: imageAssets[i].uri,
+        })),
+      ]);
     } catch (e) {
       console.error("Image upload failed", e);
       Alert.alert(
@@ -229,6 +258,26 @@ export default function NewPostEditor({
     } finally {
       setIsUploadingImg(false);
     }
+  };
+
+  const editImage = async (index: number) => {
+    const option = await openContextMenu({
+      options: [
+        ...(index > 0 ? ["Move Earlier"] : []),
+        ...(index < images.length - 1 ? ["Move Later"] : []),
+        "Remove",
+      ],
+    });
+    setImages((current) => {
+      const next = [...current];
+      if (option === "Remove") {
+        next.splice(index, 1);
+      } else if (option === "Move Earlier" || option === "Move Later") {
+        const target = option === "Move Earlier" ? index - 1 : index + 1;
+        [next[index], next[target]] = [next[target], next[index]];
+      }
+      return next;
+    });
   };
 
   return (
@@ -428,42 +477,83 @@ export default function NewPostEditor({
                 />
               ) : kind === "image" ? (
                 <>
-                  <Touchable
-                    style={[
-                      styles.uploadImageButton,
-                      {
-                        backgroundColor: theme.iconPrimary,
-                      },
-                    ]}
-                    activeOpacity={0.5}
-                    animationDuration={{ in: 0, out: 150 }}
-                    onPress={() => selectImage()}
-                  >
-                    {isUploadingImg ? (
-                      <ActivityIndicator size="small" color={theme.text} />
-                    ) : (
+                  {images.length < maxImages && (
+                    <Touchable
+                      style={[
+                        styles.uploadImageButton,
+                        {
+                          backgroundColor: theme.iconPrimary,
+                        },
+                      ]}
+                      activeOpacity={0.5}
+                      animationDuration={{ in: 0, out: 150 }}
+                      onPress={() => !isUploadingImg && selectImages()}
+                    >
+                      {isUploadingImg ? (
+                        <ActivityIndicator size="small" color={theme.text} />
+                      ) : (
+                        <Text
+                          style={[
+                            styles.uploadImageText,
+                            {
+                              color: theme.text,
+                            },
+                          ]}
+                        >
+                          {images.length > 0
+                            ? "Add More Images"
+                            : maxImages > 1
+                              ? "Select Images"
+                              : "Select Image"}
+                        </Text>
+                      )}
+                    </Touchable>
+                  )}
+                  {images.length > 0 && (
+                    <>
+                      <ScrollView
+                        horizontal
+                        contentContainerStyle={styles.thumbnails}
+                        keyboardShouldPersistTaps="handled"
+                      >
+                        {images.map((image, i) => (
+                          <Touchable
+                            key={image.mediaId}
+                            activeOpacity={0.5}
+                            animationDuration={{ in: 0, out: 150 }}
+                            onPress={() => editImage(i)}
+                          >
+                            <Image
+                              src={image.localUri}
+                              style={styles.thumbnail}
+                            />
+                            {images.length > 1 && (
+                              <View
+                                style={[
+                                  styles.thumbnailIndex,
+                                  { backgroundColor: theme.background },
+                                ]}
+                              >
+                                <Text style={{ color: theme.text }}>
+                                  {i + 1}
+                                </Text>
+                              </View>
+                            )}
+                          </Touchable>
+                        ))}
+                      </ScrollView>
                       <Text
                         style={[
-                          styles.uploadImageText,
-                          {
-                            color: theme.text,
-                          },
+                          styles.thumbnailHint,
+                          { color: theme.subtleText },
                         ]}
                       >
-                        Select Image
+                        {images.length > 1
+                          ? `Tap an image to move or remove it. ${images.length}/${maxImages} images.`
+                          : "Tap the image to remove it."}
                       </Text>
-                    )}
-                  </Touchable>
-                  {uploadedImg ? (
-                    <Image
-                      src={uploadedImg.localUri}
-                      style={[
-                        styles.image,
-                        { aspectRatio: uploadedImg.aspectRatio },
-                      ]}
-                      resizeMode="contain"
-                    />
-                  ) : null}
+                    </>
+                  )}
                 </>
               ) : null}
               {showBody && (
@@ -633,10 +723,28 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 16,
   },
-  image: {
-    width: "100%",
-    maxHeight: 400,
+  thumbnails: {
+    gap: 10,
+    paddingHorizontal: 10,
     marginVertical: 10,
-    alignSelf: "center",
+  },
+  thumbnail: {
+    width: 110,
+    height: 110,
+    borderRadius: 10,
+  },
+  thumbnailIndex: {
+    position: "absolute",
+    top: 5,
+    left: 5,
+    minWidth: 22,
+    paddingHorizontal: 5,
+    borderRadius: 11,
+    alignItems: "center",
+  },
+  thumbnailHint: {
+    fontSize: 13,
+    marginHorizontal: 15,
+    marginBottom: 10,
   },
 });
