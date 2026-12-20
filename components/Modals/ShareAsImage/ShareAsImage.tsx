@@ -29,6 +29,8 @@ import { useURLNavigation } from "../../../utils/navigation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const PREVIEW_FALLBACK_HEIGHT = 100;
+const PHONE_WIDTH = 400;
+const PHONE_WIDTH_MIN_WINDOW = PHONE_WIDTH * 1.25;
 
 type ShareAsImageProps = {
   comment?: Comment;
@@ -57,8 +59,13 @@ export default function ShareAsImage({
   const [hideUsernames, setHideUsernames] = useState(false);
   const [hideSubreddit, setHideSubreddit] = useState(false);
   const [showHydraWatermark, setShowHydraWatermark] = useState(!isPro);
+  const [usePhoneWidth, setUsePhoneWidth] = useState(false);
   const [imageURI, setImageURI] = useState<string>();
   const [captureHeight, setCaptureHeight] = useState<number>();
+
+  const canUsePhoneWidth = windowWidth >= PHONE_WIDTH_MIN_WINDOW;
+  const captureWidth =
+    canUsePhoneWidth && usePhoneWidth ? PHONE_WIDTH : windowWidth;
 
   const shareTree = useMemo(() => {
     if (!comment) return null;
@@ -111,6 +118,7 @@ export default function ShareAsImage({
     showHydraWatermark,
     hideUsernames,
     hideSubreddit,
+    captureWidth,
   ]);
 
   const shareImage = async () => {
@@ -129,7 +137,7 @@ export default function ShareAsImage({
           ref={viewShot}
           onLayout={(e) => setCaptureHeight(e.nativeEvent.layout.height)}
           style={{
-            width: windowWidth,
+            width: captureWidth,
             backgroundColor: theme.background,
           }}
         >
@@ -182,7 +190,7 @@ export default function ShareAsImage({
             style={[
               styles.preview,
               captureHeight
-                ? { aspectRatio: windowWidth / captureHeight }
+                ? { aspectRatio: captureWidth / captureHeight }
                 : { height: PREVIEW_FALLBACK_HEIGHT },
             ]}
           >
@@ -312,6 +320,21 @@ export default function ShareAsImage({
               onValueChange={() => setHideUsernames(!hideUsernames)}
             />
           </View>
+          {canUsePhoneWidth && (
+            <View style={styles.settingRow}>
+              <Text style={[styles.settingLabel, { color: theme.text }]}>
+                Phone Width
+              </Text>
+              <Switch
+                trackColor={{
+                  false: theme.iconSecondary,
+                  true: theme.iconPrimary,
+                }}
+                value={usePhoneWidth}
+                onValueChange={() => setUsePhoneWidth(!usePhoneWidth)}
+              />
+            </View>
+          )}
           <View style={styles.settingRow}>
             <Text style={[styles.settingLabel, { color: theme.text }]}>
               Watermark

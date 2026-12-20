@@ -37,8 +37,6 @@
 
 
 ### Next
-- 🚀 Changeable width setting for share as image
-
 - 🚀 Allow body text in image posts (maybe only some subreddits support this?)
 
 - 🚀 Show awards in posts and comments
