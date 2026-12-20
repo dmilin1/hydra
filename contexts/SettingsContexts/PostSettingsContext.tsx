@@ -12,6 +12,7 @@ const initialValues = {
   postTextLength: 3,
   linkDescriptionLength: 10,
   showPostFlair: true,
+  showPostAwards: true,
   showFeedVoteButtons: false,
   blurSpoilers: true,
   blurNSFW: true,
@@ -35,6 +36,7 @@ const initialPostSettingsContext = {
   changePostTextLength: (_newValue: number) => {},
   changeLinkDescriptionLength: (_newValue: number) => {},
   toggleShowPostFlair: (_newValue?: boolean) => {},
+  toggleShowPostAwards: (_newValue?: boolean) => {},
   toggleShowFeedVoteButtons: (_newValue?: boolean) => {},
   toggleBlurSpoilers: (_newValue?: boolean) => {},
   toggleBlurNSFW: (_newValue?: boolean) => {},
@@ -88,6 +90,10 @@ export function PostSettingsProvider({ children }: React.PropsWithChildren) {
   const [storedShowPostFlair, setShowPostFlair] =
     useMMKVBoolean("showPostFlair");
   const showPostFlair = storedShowPostFlair ?? initialValues.showPostFlair;
+
+  const [storedShowPostAwards, setShowPostAwards] =
+    useMMKVBoolean("showPostAwards");
+  const showPostAwards = storedShowPostAwards ?? initialValues.showPostAwards;
 
   const [storedShowFeedVoteButtons, setShowFeedVoteButtons] = useMMKVBoolean(
     "showFeedVoteButtons",
@@ -180,6 +186,10 @@ export function PostSettingsProvider({ children }: React.PropsWithChildren) {
         showPostFlair: showPostFlair ?? initialValues.showPostFlair,
         toggleShowPostFlair: (newValue = !showPostFlair) =>
           setShowPostFlair(newValue),
+
+        showPostAwards,
+        toggleShowPostAwards: (newValue = !showPostAwards) =>
+          setShowPostAwards(newValue),
 
         showFeedVoteButtons:
           showFeedVoteButtons ?? initialValues.showFeedVoteButtons,

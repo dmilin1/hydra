@@ -39,8 +39,6 @@
 ### Next
 - 🚀 Allow body text in image posts (maybe only some subreddits support this?)
 
-- 🚀 Show awards in posts and comments
-
 - 🚀 Smarter translation for multilingual users. Maybe a per subreddit setting?
 
 - 🚀 Pricing changes ($2.99 -> $3.99 per month, $34.99 per year, $99.99 lifetime)

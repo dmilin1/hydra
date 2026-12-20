@@ -42,6 +42,8 @@ export default function PostAppearance() {
     changeLinkDescriptionLength,
     showPostFlair,
     toggleShowPostFlair,
+    showPostAwards,
+    toggleShowPostAwards,
     showFeedVoteButtons,
     toggleShowFeedVoteButtons,
     blurNSFW,
@@ -257,6 +259,22 @@ export default function PostAppearance() {
           ),
           text: "Show post flairs",
           onPress: () => toggleShowPostFlair(),
+        },
+        {
+          key: "showPostAwards",
+          icon: <Feather name="award" size={24} color={theme.text} />,
+          rightIcon: (
+            <Switch
+              trackColor={{
+                false: theme.iconSecondary,
+                true: theme.iconPrimary,
+              }}
+              value={showPostAwards}
+              onValueChange={() => toggleShowPostAwards()}
+            />
+          ),
+          text: "Show awards",
+          onPress: () => toggleShowPostAwards(),
         },
         {
           key: "showFeedVoteButtons",

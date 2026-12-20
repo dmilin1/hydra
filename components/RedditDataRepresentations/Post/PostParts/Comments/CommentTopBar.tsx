@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Touchable } from "react-native-gesture-handler";
 
+import Awards from "../Awards";
 import { Comment } from "../../../../../api/PostDetail";
 import { VoteOption } from "../../../../../api/Posts";
 import { Theme } from "../../../../../constants/Themes";
@@ -13,6 +14,7 @@ type CommentTopBarProps = {
   comment: Comment;
   theme: Theme;
   showFlair: boolean;
+  showAwards: boolean;
   bodyHidden: boolean;
   hideUsername: boolean;
   onPressAuthor: () => void;
@@ -28,6 +30,7 @@ export default function CommentTopBar({
   comment,
   theme,
   showFlair,
+  showAwards,
   bodyHidden,
   hideUsername,
   onPressAuthor,
@@ -89,6 +92,9 @@ export default function CommentTopBar({
           {comment.scoreHidden && !comment.userVote ? "-" : comment.upvotes}
         </Text>
       </Touchable>
+      {showAwards && (
+        <Awards awards={comment.awards} theme={theme} iconSize={14} />
+      )}
       {comment.editedAt && (
         <Touchable
           style={styles.editedAtContainer}

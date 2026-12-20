@@ -1,5 +1,5 @@
 import { Flair } from "./Flair";
-import { Post, VoteOption } from "./Posts";
+import { Award, Post, VoteOption } from "./Posts";
 
 export type Comment = {
   id: string;
@@ -18,6 +18,7 @@ export type Comment = {
   saved: boolean;
   userVote: VoteOption;
   flair: Flair | null;
+  awards: Award[];
   link: string;
   postTitle: string;
   postLink: string;

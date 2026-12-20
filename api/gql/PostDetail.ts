@@ -1,6 +1,7 @@
 import { defineQuery, gql } from "./GqlApi";
 import {
   formatAuthorFlair,
+  formatAwards,
   formatPost,
   formatVote,
   getPostInfosByIds,
@@ -30,7 +31,7 @@ const PostComments = defineQuery(
 // commentFragment's switches, shared by every query that returns comments so
 // they all have the same shape. Off: data Hydra doesn't show.
 const COMMENT_FRAGMENT_VARIABLES = {
-  includeAwards: false,
+  includeAwards: true,
   includeCommentsHtmlField: false,
   includeIsGildable: false,
   includeModerationInfo: false,
@@ -154,6 +155,7 @@ function formatComment(
     saved: node.isSaved ?? false,
     userVote: formatVote(node.voteState),
     flair: formatAuthorFlair(node.authorFlair),
+    awards: formatAwards(node.awardings),
     link: node.permalink ?? (node.id ? `${postPath}${id}/` : postPath),
     postTitle: post.title,
     postLink: post.link,

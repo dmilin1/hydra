@@ -5,6 +5,7 @@ const initialValues = {
   voteIndicator: false,
   collapseAutoModerator: true,
   commentFlairs: true,
+  showCommentAwards: true,
   showCommentSummary: true,
   collapseCommentSummary: false,
   tapToCollapseComment: true,
@@ -17,6 +18,7 @@ const initialCommentSettingsContext = {
   toggleVoteIndicator: (_newValue?: boolean) => {},
   toggleCollapseAutoModerator: (_newValue?: boolean) => {},
   toggleCommentFlairs: (_newValue?: boolean) => {},
+  toggleShowCommentAwards: (_newValue?: boolean) => {},
   toggleShowCommentSummary: (_newValue?: boolean) => {},
   toggleCollapseCommentSummary: (_newValue?: boolean) => {},
   toggleTapToCollapseComment: (_newValue?: boolean) => {},
@@ -38,6 +40,11 @@ export function CommentSettingsProvider({ children }: React.PropsWithChildren) {
   const [storedCommentFlairs, setCommentFlairs] =
     useMMKVBoolean("commentFlairs");
   const commentFlairs = storedCommentFlairs ?? initialValues.commentFlairs;
+
+  const [storedShowCommentAwards, setShowCommentAwards] =
+    useMMKVBoolean("showCommentAwards");
+  const showCommentAwards =
+    storedShowCommentAwards ?? initialValues.showCommentAwards;
 
   const [storedShowCommentSummary, setShowCommentSummary] =
     useMMKVBoolean("showCommentSummary");
@@ -80,6 +87,10 @@ export function CommentSettingsProvider({ children }: React.PropsWithChildren) {
         commentFlairs,
         toggleCommentFlairs: (newValue = !commentFlairs) =>
           setCommentFlairs(newValue),
+
+        showCommentAwards,
+        toggleShowCommentAwards: (newValue = !showCommentAwards) =>
+          setShowCommentAwards(newValue),
 
         showCommentSummary,
         toggleShowCommentSummary: (newValue = !showCommentSummary) =>

@@ -25,6 +25,8 @@ export default function CommentAppearance() {
     toggleCollapseAutoModerator,
     commentFlairs,
     toggleCommentFlairs,
+    showCommentAwards,
+    toggleShowCommentAwards,
     showCommentSummary,
     toggleShowCommentSummary,
     collapseCommentSummary,
@@ -110,6 +112,22 @@ export default function CommentAppearance() {
           ),
           text: "Show flairs",
           onPress: () => toggleCommentFlairs(),
+        },
+        {
+          key: "showCommentAwards",
+          icon: <Feather name="award" size={24} color={theme.text} />,
+          rightIcon: (
+            <Switch
+              trackColor={{
+                false: theme.iconSecondary,
+                true: theme.iconPrimary,
+              }}
+              value={showCommentAwards}
+              onValueChange={() => toggleShowCommentAwards()}
+            />
+          ),
+          text: "Show awards",
+          onPress: () => toggleShowCommentAwards(),
         },
         {
           key: "showCommentSummary",

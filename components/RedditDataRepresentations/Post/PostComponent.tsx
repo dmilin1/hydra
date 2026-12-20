@@ -5,6 +5,7 @@ import React, { useContext, useMemo, useState } from "react";
 import { StyleSheet, View, Text, AccessibilityInfo } from "react-native";
 import { openExternalLink } from "../../../utils/openExternalLink";
 
+import Awards from "./PostParts/Awards";
 import CompactPostMedia from "./PostParts/CompactPostMedia";
 import PostMedia from "./PostParts/PostMedia";
 import SubredditIcon from "./PostParts/SubredditIcon";
@@ -57,6 +58,7 @@ export default function PostComponent({
     postTitleLength,
     postTextLength,
     showPostFlair,
+    showPostAwards,
     showFeedVoteButtons,
     showThumbnailsOnRightSide,
   } = useContext(PostSettingsContext);
@@ -215,11 +217,15 @@ export default function PostComponent({
       text += ` with an external link to ${new URL(post.externalLink).getPrettyHostName()}`;
     }
     text += ` with ${post.upvotes} ${post.upvotes === 1 ? "upvote" : "upvotes"} and ${post.commentCount} ${post.commentCount === 1 ? "comment" : "comments"}`;
+    const awardCount = post.awards.reduce((sum, award) => sum + award.count, 0);
+    if (showPostAwards && awardCount) {
+      text += ` and ${awardCount} ${awardCount === 1 ? "award" : "awards"}`;
+    }
     text += ` by ${post.author}`;
     text += ` in the ${post.subreddit} subreddit`;
     text += `. Posted ${post.timeSince}`;
     return text;
-  }, [post.id]);
+  }, [post.id, showPostAwards]);
 
   return (
     <PostInteractionProvider
@@ -522,6 +528,9 @@ export default function PostComponent({
                   >
                     {post.timeSince}
                   </Text>
+                  {showPostAwards && (
+                    <Awards awards={post.awards} theme={theme} iconSize={16} />
+                  )}
                 </View>
               </View>
               {showFeedVoteButtons && (

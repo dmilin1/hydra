@@ -59,6 +59,7 @@ export default function CommentComponent({
   const {
     voteIndicator,
     commentFlairs,
+    showCommentAwards,
     tapToCollapseComment,
     collapseChildrenOnly,
   } = useContext(CommentSettingsContext);
@@ -186,6 +187,7 @@ export default function CommentComponent({
                     comment={comment}
                     theme={theme}
                     showFlair={commentFlairs}
+                    showAwards={showCommentAwards}
                     bodyHidden={bodyHidden}
                     hideUsername={!!displayForImageShareSettings?.hideUsernames}
                     onPressAuthor={() => pushURL(`/user/${comment.author}`)}
@@ -302,6 +304,7 @@ export default function CommentComponent({
       interactionDisabledStatus,
       theme,
       commentFlairs,
+      showCommentAwards,
       voteIndicator,
       tapToCollapseComment,
       collapseChildrenOnly,

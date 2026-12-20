@@ -5,7 +5,7 @@ import { checkSubredditAccess } from "./SubredditAccess";
 import { contentToHtml } from "./RichText";
 import { Flair } from "../Flair";
 import { getOldRedditPostIds } from "../OldReddit";
-import { Poll, Post, VoteOption } from "../Posts";
+import { Award, Poll, Post, VoteOption } from "../Posts";
 import { PostFlair } from "../PostFlair";
 import Redgifs from "../../utils/RedGifs";
 import RedditURL, { PageType } from "../../utils/RedditURL";
@@ -333,6 +333,22 @@ export function formatVote(voteState?: string): VoteOption {
   return VoteOption.NoVote;
 }
 
+/**
+ * A post's or comment's awardings, most given first. Reddit's own order puts
+ * paid awards first, so a single paid award would hide a dozen free ones; the
+ * stable sort keeps that order among ties. The 48px icon stays sharp at 16pt
+ * on 3x screens.
+ */
+export function formatAwards(awardings: any[] | null | undefined): Award[] {
+  return (awardings ?? [])
+    .map((awarding: any) => ({
+      name: awarding.award.name,
+      icon: awarding.award.static_icon_48?.url ?? "",
+      count: awarding.total,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
 export async function formatPost(post: any): Promise<Post> {
   const images = formatImages(post);
   const imageThumbnail = images.at(0)?.at(0) ?? null;
@@ -432,6 +448,7 @@ export async function formatPost(post: any): Promise<Post> {
         ? contentToHtml(post.content, id)
         : "",
     commentCount: post.commentCount ?? 0,
+    awards: formatAwards(post.awardings),
     link: permalink,
     images,
     imageThumbnail,

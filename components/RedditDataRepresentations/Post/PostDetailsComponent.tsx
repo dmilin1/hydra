@@ -12,6 +12,7 @@ import React, {
 } from "react";
 import { View, Text, StyleSheet, Alert } from "react-native";
 
+import Awards from "./PostParts/Awards";
 import PostMedia from "./PostParts/PostMedia";
 import SubredditIcon from "./PostParts/SubredditIcon";
 import {
@@ -56,7 +57,7 @@ export default function PostDetailsComponent({
   const { theme } = useContext(ThemeContext);
   const runWrite = useWriteWithToast();
   const { setModal } = useContext(ModalContext);
-  const { tapToCollapsePost } = useContext(PostSettingsContext);
+  const { tapToCollapsePost, showPostAwards } = useContext(PostSettingsContext);
 
   const [mediaCollapsed, setMediaCollapsed] = useState(false);
   // Split view swaps this view for another post's and a sort change reloads
@@ -224,6 +225,14 @@ export default function PostDetailsComponent({
                     color={theme.subtleText}
                   />
                 </Touchable>
+              )}
+              {showPostAwards && (
+                <Awards
+                  awards={postDetail.awards}
+                  theme={theme}
+                  iconSize={15}
+                  style={styles.awards}
+                />
               )}
               {postDetail.interactionDisabledStatus && (
                 <>
@@ -428,6 +437,9 @@ const styles = StyleSheet.create({
     padding: 8,
     margin: -8,
     marginLeft: -3,
+  },
+  awards: {
+    marginLeft: 12,
   },
   interactionDisabledContainer: {
     flexDirection: "row",

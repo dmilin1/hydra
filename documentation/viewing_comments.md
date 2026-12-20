@@ -52,6 +52,7 @@ Customize how comments look in [Comment Appearance settings](hydra://settings/ap
 - **Right side vote indicators** — shows a colored border on the right edge of comments you've voted on
 - **Collapse AutoModerator** — auto-collapse AutoModerator comments (on by default)
 - **Show flairs** — display user flairs on comments (on by default)
+- **Show awards** — display a comment's most given award and its total award count; tap it to see every award (on by default)
 - **Show comment summary (Pro)** — display an AI-generated summary at the top of long comment threads
 - **Start summary collapsed (Pro)** — start the comment summary collapsed; it's only generated once you expand it (appears when comment summaries are enabled)
 - **Tap to collapse** — allow tapping a comment to collapse or expand its thread (on by default)

@@ -1,6 +1,6 @@
 ===METADATA===
 title: Appearance Settings
-description: Post appearance (compact mode, thumbnails on right, split view, subreddit display, text lengths, flairs, blur options, summaries, start summary collapsed, auto-play, default video mute, live text, tap to collapse), comment appearance (vote indicators, AutoModerator, flairs, summaries, start summary collapsed, tap to collapse, collapse children only, scroll to next button), tab appearance (username, hide or minimize on scroll), subreddits page appearance (show Popular, show All)
+description: Post appearance (compact mode, thumbnails on right, split view, subreddit display, text lengths, flairs, awards, blur options, summaries, start summary collapsed, auto-play, default video mute, live text, tap to collapse), comment appearance (vote indicators, AutoModerator, flairs, awards, summaries, start summary collapsed, tap to collapse, collapse children only, scroll to next button), tab appearance (username, hide or minimize on scroll), subreddits page appearance (show Popular, show All)
 ===END METADATA===
 
 # Appearance Settings
@@ -29,6 +29,8 @@ Configure in [Post Appearance settings](hydra://settings/appearance/posts).
 
 **Show Post Flairs**: Displays post flairs (subreddit-specific category tags).
 
+**Show Awards**: Shows a post's most given award and its total award count, in the feed and on the post page. Tap it to see every award. Enabled by default.
+
 **Blur Spoilers**: Automatically blurs spoiler-tagged content. Tap to reveal.
 
 **Blur NSFW**: Automatically blurs NSFW content. Tap to reveal.
@@ -54,6 +56,8 @@ Configure in [Comment Appearance settings](hydra://settings/appearance/comments)
 **Collapse AutoModerator**: Automatically collapses AutoModerator comments. You can still expand them manually.
 
 **Show Comment Flairs**: Displays user flairs on comments.
+
+**Show Awards**: Shows a comment's most given award and its total award count next to its score. Tap it to see every award. Enabled by default.
 
 **Show Comment Summary**: Shows an AI-generated summary of the post's comment section. Requires [Hydra Pro](hydra://settings/hydraPro). Learn more in the [AI Summaries guide](hydra://settings/guide/?doc=ai_summaries).
 

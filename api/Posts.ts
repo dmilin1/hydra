@@ -12,6 +12,12 @@ export type Poll = {
   }[];
 };
 
+export type Award = {
+  name: string;
+  icon: string;
+  count: number;
+};
+
 export type Post = {
   id: string;
   name: string;
@@ -36,6 +42,7 @@ export type Post = {
   text: string;
   html: string;
   commentCount: number;
+  awards: Award[];
   link: string;
   images: (string | ImageSource[])[];
   imageThumbnail: ImageSource | null;
