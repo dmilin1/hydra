@@ -12,6 +12,7 @@
  *    spoilertext{c}, br, gif{id}
  *  - f: [[formatBits, start, length]] ranges of t
  * img, gif and video refer to media assets by id (content.richtextMedia).
+ * Emotes are gifs with ids like emote|free_emotes_pack|sob.
  */
 
 type RichTextNode = {
@@ -125,6 +126,10 @@ function renderMedia(node: RichTextNode, ctx: RenderContext): string {
     return `<a href="https://giphy.com/gifs/${escape(giphyId)}">giphy</a>`;
   }
   const url = mediaURL(ctx.media.get(id));
+  if (url && id.startsWith("emote|")) {
+    // Emotes sit in the text line, like on reddit.com.
+    return `<img class="md-emote" src="${escape(url)}">`;
+  }
   // A link to an image as a paragraph's only child renders as an image.
   return url ? `<a href="${escape(url)}">${escape(url)}</a>` : "";
 }

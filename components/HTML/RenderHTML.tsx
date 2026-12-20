@@ -1,4 +1,5 @@
 import { AnyNode, Text as TextNode, Element as ElementNode } from "domhandler";
+import { Image } from "expo-image";
 import { openExternalLink } from "../../utils/openExternalLink";
 import { parseDocument, ElementType } from "htmlparser2";
 import React, { useContext, useMemo, useState } from "react";
@@ -56,8 +57,9 @@ type Theme = React.ContextType<typeof ThemeContext>["theme"];
  * a Text is an inline attachment that ParagraphShadowNode measures once, under
  * the paragraph's width as a maximum, and never lets wrap across lines; flex
  * children collapse to zero under that measurement, which clipped nested lists
- * and quotes to slivers. Superscript is the one deliberate attachment, since
- * an attachment's bottom sits on the baseline and that raises its smaller text.
+ * and quotes to slivers. Superscript is a deliberate attachment, since an
+ * attachment's bottom sits on the baseline and that raises its smaller text.
+ * Emotes are the other, safe because their size is fixed.
  *
  * Text styles inherit natively between nested Texts, but not across a View, so
  * each inline element applies only its own style and passes the accumulated
@@ -228,8 +230,23 @@ function isElementImgLinkInParagraph(element: ElementNode): boolean {
   );
 }
 
+// Built by api/gql/RichText.ts.
+function isEmote(element: ElementNode) {
+  return element.name === "img" && element.attribs.class === "md-emote";
+}
+
+// Emotes alone in their paragraph show large, as on reddit.com.
+function getParagraphEmotes(element: ElementNode): ElementNode[] | null {
+  const children = element.children.filter((child) => !isBlank(child));
+  return children.length &&
+    children.every((child) => child instanceof ElementNode && isEmote(child))
+    ? (children as ElementNode[])
+    : null;
+}
+
 function isBlockNode(node: AnyNode | string): boolean {
   if (!(node instanceof ElementNode)) return false;
+  if (isEmote(node)) return false;
   if (BLOCK_ELEMENTS.has(node.name) || node.attribs.header) return true;
   return (
     node.name === "a" &&
@@ -615,6 +632,25 @@ function renderInline(
         </View>
       );
     }
+    case "img": {
+      // Only emotes are inline (isBlockNode). Sized to the line and lowered
+      // by about the font's descent, since attachments sit on the baseline.
+      const fontSize = ts.fontSize ?? 16;
+      const size = lineHeight(fontSize);
+      const style = {
+        width: size,
+        height: size,
+        transform: [{ translateY: Math.round(fontSize / 4) }],
+      };
+      return ctx.spoiler?.hidden ? (
+        <View
+          key={key}
+          style={[style, { backgroundColor: ctx.spoiler.background }]}
+        />
+      ) : (
+        <Image key={key} source={{ uri: node.attribs.src }} style={style} />
+      );
+    }
     case "span":
       if (node.attribs.class === "md-spoiler-text") {
         return <SpoilerText key={key} element={node} ts={ts} ctx={ctx} />;
@@ -770,7 +806,24 @@ function renderBlock(
   const isRTL = ts.writingDirection === "rtl";
 
   switch (element.name) {
-    case "p":
+    case "p": {
+      const emotes = getParagraphEmotes(element);
+      if (emotes) {
+        return (
+          <View
+            key={key}
+            style={[styles.emoteRow, !ctx.tightParagraphs && styles.paragraph]}
+          >
+            {emotes.map((emote, i) => (
+              <Image
+                key={i}
+                source={{ uri: emote.attribs.src }}
+                style={styles.largeEmote}
+              />
+            ))}
+          </View>
+        );
+      }
       if (isElementImgLinkInParagraph(element)) {
         const imgURL = (element.children[0] as ElementNode)?.attribs.href;
         return (
@@ -786,6 +839,7 @@ function renderBlock(
         ctx,
         ctx.tightParagraphs ? undefined : styles.paragraph,
       );
+    }
     case "h1":
     case "h2":
     case "h3":
@@ -992,5 +1046,14 @@ const styles = StyleSheet.create({
   imageContainer: {
     height: 150,
     width: 200,
+  },
+  emoteRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+  },
+  largeEmote: {
+    width: 60,
+    height: 60,
   },
 });

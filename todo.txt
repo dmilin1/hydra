@@ -44,5 +44,3 @@
 - 🚀 Smarter translation for multilingual users. Maybe a per subreddit setting?
 
 - 🚀 Pricing changes ($2.99 -> $3.99 per month, $34.99 per year, $99.99 lifetime)
-
-- 🐛 Comment gifs are jank. Figure out why. (https://www.reddit.com/r/kingdomcome/comments/1j42qja/kcd2_my_girlfriend_and_i_played_dice_in_real_and/mg56dzs/)
