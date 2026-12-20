@@ -37,8 +37,6 @@
 
 
 ### Next
-- 🚀 Better startup flow for new users who haven't signed in yet
-
 - 🚀 Changeable width setting for share as image
 
 - 🚀 Allow body text in image posts (maybe only some subreddits support this?)

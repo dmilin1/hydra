@@ -20,9 +20,15 @@ import PromptForReview, {
 import GetHydraPro, {
   HYDRA_PRO_LAST_OFFERED_KEY,
 } from "../components/Modals/StartupModals/GetHydraPro";
+import Welcome from "../components/Modals/StartupModals/Welcome";
+import { AccountContext } from "./AccountContext";
 import { SubscriptionsContext } from "./SubscriptionsContext";
 
-export type ModalId = "updateInfo" | "promptForReview" | "getHydraPro";
+export type ModalId =
+  | "welcome"
+  | "updateInfo"
+  | "promptForReview"
+  | "getHydraPro";
 
 const initialState = {
   startupModal: null as ModalId | null,
@@ -34,11 +40,19 @@ export const StartupModalContext = createContext(initialState);
 export function StartupModalProvider({ children }: PropsWithChildren) {
   const [startupModal, setStartupModal] = useState(initialState.startupModal);
   const { purchasesInitialized, isPro } = useContext(SubscriptionsContext);
+  const { loginInitialized, currentUser } = useContext(AccountContext);
   const hasShownStartupModal = useRef(false);
 
   const [now] = useState(() => Date.now());
 
   const modals: { id: ModalId; wantsToShow: boolean }[] = [
+    {
+      id: "welcome",
+      wantsToShow:
+        !currentUser &&
+        !KeyStore.getString("usernames") &&
+        !KeyStore.getString(LAST_SEEN_UPDATE_KEY),
+    },
     {
       id: "updateInfo",
       wantsToShow:
@@ -60,21 +74,23 @@ export function StartupModalProvider({ children }: PropsWithChildren) {
     },
   ];
 
-  const showTopPriorityModal = () => {
+  useEffect(() => {
+    if (!loginInitialized || hasShownStartupModal.current) return;
     const modal = modals.find((modal) => modal.wantsToShow);
+    // Purchases load over the network, welcome doesn't need them, and we want it to show instantly
+    if (modal?.id !== "welcome" && !purchasesInitialized) return;
+    hasShownStartupModal.current = true;
     if (modal) {
       setStartupModal(modal.id);
     }
-  };
-
-  useEffect(() => {
-    if (!purchasesInitialized || hasShownStartupModal.current) return;
-    hasShownStartupModal.current = true;
-    showTopPriorityModal();
-  }, [purchasesInitialized]);
+  }, [loginInitialized, purchasesInitialized]);
 
   return (
     <StartupModalContext.Provider value={{ startupModal, setStartupModal }}>
+      {children}
+      {startupModal === "welcome" && (
+        <Welcome onExit={() => setStartupModal(null)} />
+      )}
       {startupModal === "updateInfo" && (
         <UpdateInfo onExit={() => setStartupModal(null)} />
       )}
@@ -84,7 +100,6 @@ export function StartupModalProvider({ children }: PropsWithChildren) {
       {startupModal === "getHydraPro" && (
         <GetHydraPro onExit={() => setStartupModal(null)} />
       )}
-      {children}
     </StartupModalContext.Provider>
   );
 }
