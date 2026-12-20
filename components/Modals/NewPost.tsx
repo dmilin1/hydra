@@ -1,6 +1,7 @@
 import {
   useMediaLibraryPermissions,
   launchImageLibraryAsync,
+  UIImagePickerPreferredAssetRepresentationMode,
 } from "expo-image-picker";
 import React, { useContext, useState } from "react";
 import {
@@ -228,8 +229,11 @@ export default function NewPostEditor({
       return;
     }
     const result = await launchImageLibraryAsync({
-      // Forces iOS to convert HEIC to JPEG
-      quality: 0.9999,
+      // Reddit doesn't take HEIC, the iPhone camera's format. Compatible mode
+      // makes iOS hand over a JPEG instead. (quality < 1 doesn't: the picker
+      // only re-encodes JPEGs and returns HEIC as is.)
+      preferredAssetRepresentationMode:
+        UIImagePickerPreferredAssetRepresentationMode.Compatible,
       allowsMultipleSelection: remaining > 1,
       selectionLimit: remaining,
       orderedSelection: true,
@@ -523,22 +527,28 @@ export default function NewPostEditor({
                             animationDuration={{ in: 0, out: 150 }}
                             onPress={() => editImage(i)}
                           >
-                            <Image
-                              src={image.localUri}
-                              style={styles.thumbnail}
-                            />
-                            {images.length > 1 && (
-                              <View
-                                style={[
-                                  styles.thumbnailIndex,
-                                  { backgroundColor: theme.background },
-                                ]}
-                              >
-                                <Text style={{ color: theme.text }}>
-                                  {i + 1}
-                                </Text>
-                              </View>
-                            )}
+                            {/**
+                             * Must not be flattened: on iOS, the RNGH Touchable's underlay sublayer
+                             * at index 0 would put a badge mounted later below the image.
+                             */}
+                            <View collapsable={false}>
+                              <Image
+                                src={image.localUri}
+                                style={styles.thumbnail}
+                              />
+                              {images.length > 1 && (
+                                <View
+                                  style={[
+                                    styles.thumbnailIndex,
+                                    { backgroundColor: theme.background },
+                                  ]}
+                                >
+                                  <Text style={{ color: theme.text }}>
+                                    {i + 1}
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
                           </Touchable>
                         ))}
                       </ScrollView>
