@@ -18,8 +18,6 @@
 - 🚀 Add advanced search operators and filters (https://medium.com/@nammooo/reddit-advance-search-operators-and-filters-310206356be1)
 
 ### Medium
-- 🚀 Load favicons when sites don't support the Open Graph Protocol
-
 - 🚀 Add sort to search tab
 
 - 🚀 Add favorited subreddit reordering
@@ -37,8 +35,6 @@
 
 
 ### Next
-- 🚀 Allow body text in image posts (maybe only some subreddits support this?)
-
 - 🚀 Smarter translation for multilingual users. Maybe a per subreddit setting?
 
 - 🚀 Pricing changes ($2.99 -> $3.99 per month, $34.99 per year, $99.99 lifetime)

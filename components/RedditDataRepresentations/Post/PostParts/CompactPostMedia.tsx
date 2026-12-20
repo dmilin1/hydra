@@ -37,6 +37,9 @@ export default function CompactPostMedia({ post }: CompactPostMediaProps) {
     (blurNSFW && post.isNSFW) || (blurSpoilers && post.isSpoiler);
   const [blur, setBlur] = useState(isBlurable);
 
+  const linkThumbnail =
+    post.openGraphData?.image ?? post.openGraphData?.favicon;
+
   return (
     <View
       style={[
@@ -156,10 +159,10 @@ export default function CompactPostMedia({ post }: CompactPostMediaProps) {
               color={theme.subtleText}
             />
           </View>
-          {post.openGraphData && currentDataMode !== "lowData" && (
+          {linkThumbnail && currentDataMode !== "lowData" && (
             <Image
-              source={{ uri: post.openGraphData.image }}
-              recyclingKey={post.openGraphData.image}
+              source={{ uri: linkThumbnail }}
+              recyclingKey={linkThumbnail}
               contentFit="cover"
               style={styles.image}
             />
