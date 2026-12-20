@@ -39,6 +39,9 @@ module.exports = {
         ITSAppUsesNonExemptEncryption: false,
         // iPad rotates freely; the portrait default below is for iPhones only
         "EXDefaultScreenOrientationMask~ipad": "UIInterfaceOrientationMaskAll",
+        // The iOS 27 SDK ignores UIApplication's status bar setters, so StatusBar
+        // hide/style only work through view controllers (expo/expo#52723)
+        UIViewControllerBasedStatusBarAppearance: true,
       },
     },
     android: {

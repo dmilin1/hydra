@@ -24,6 +24,7 @@ import MediaVideo from "./MediaVideo.ios";
 import MediaOverlay, { MediaOverlayHandle } from "./Overlay/MediaOverlay";
 import { MediaItemRow, MediaViewerProps } from "./types";
 import { PostSettingsContext } from "../../../contexts/SettingsContexts/PostSettingsContext";
+import { StatusBar, useVerticalBarEdgeIOS } from "expo-status-bar";
 
 export type { MediaItemCollection } from "./types";
 
@@ -104,6 +105,8 @@ export default function MediaViewer({
 }: MediaViewerProps) {
   const { height } = useSafeAreaFrame();
 
+  const isIphoneDuo = !!useVerticalBarEdgeIOS();
+
   const [rowIndex, setRowIndex] = useState(startingRowIndex);
   const [columnIndex, setColumnIndex] = useState(startingColumnIndex);
   const [isScrollLocked, setIsScrollLocked] = useState(false);
@@ -162,8 +165,11 @@ export default function MediaViewer({
   }, [rowIndex, columnIndex]);
 
   useEffect(() => {
+    // setHidden can't hide the iPhone Duo's vertical bar, so move it back to the top
+    if (isIphoneDuo) StatusBar.setHidden(true, "slide");
     ExpoOrientation.unlockAsync();
     return () => {
+      if (isIphoneDuo) StatusBar.setHidden(false, "slide");
       ExpoOrientation.lockAsync(ExpoOrientation.OrientationLock.PORTRAIT_UP);
     };
   }, []);

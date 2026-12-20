@@ -46,5 +46,3 @@
 - 🚀 Pricing changes ($2.99 -> $3.99 per month, $34.99 per year, $99.99 lifetime)
 
 - 🐛 Comment gifs are jank. Figure out why. (https://www.reddit.com/r/kingdomcome/comments/1j42qja/kcd2_my_girlfriend_and_i_played_dice_in_real_and/mg56dzs/)
-
-- 🐛 Hide navbar on iPhone Duo when in media viewer (https://discord.com/channels/1257191666771558492/1257773342283268297/1581450925019500656)

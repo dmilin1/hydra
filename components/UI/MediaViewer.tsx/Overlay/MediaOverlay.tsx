@@ -26,6 +26,7 @@ import {
   MuteButton,
 } from "./VideoPlaybackControls";
 import VideoSeekBar from "./VideoSeekBar";
+import { useVerticalBarEdgeIOS } from "expo-status-bar";
 
 const AUTO_HIDE_MS = 3500;
 
@@ -53,7 +54,7 @@ const MediaOverlay = forwardRef<MediaOverlayHandle, MediaOverlayProps>(
     ref,
   ) {
     const insets = useSafeAreaInsets();
-
+    const isIphoneDuo = !!useVerticalBarEdgeIOS();
     const [isBackgrounded, setIsBackgrounded] = useState(
       AppState.currentState === "background",
     );
@@ -180,7 +181,13 @@ const MediaOverlay = forwardRef<MediaOverlayHandle, MediaOverlayProps>(
               />
             ) : null}
           </View>
-          <View style={styles.bottom} pointerEvents="box-none">
+          <View
+            style={[
+              styles.bottom,
+              { marginRight: isIphoneDuo ? -insets.right : 0 },
+            ]}
+            pointerEvents="box-none"
+          >
             {showVideoControls ? (
               <>
                 {albumSize > 1 ? (
