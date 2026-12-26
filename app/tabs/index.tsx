@@ -29,6 +29,7 @@ import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
 import QuickAccountSwap from "../../components/Modals/QuickAccountSwap";
 import { HAS_SEARCH_TAB_ROLE } from "../../utils/liquidGlass";
 import { setSearchOrigin } from "../../utils/searchOrigin";
+import { handlePageTabPress } from "../../utils/tabPress";
 
 export type TabParamsList = {
   Posts: undefined;
@@ -127,6 +128,7 @@ export default function Tabs() {
               const state = navigation.getState();
               const stackItem = state.routes[state.index];
               if (stackItem.key !== e.target) return;
+              if (handlePageTabPress()) return;
               if ((stackItem.state?.index ?? 0) > 0) {
                 navigation.dispatch(StackActions.pop());
                 return;

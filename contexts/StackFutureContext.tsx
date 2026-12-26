@@ -37,6 +37,7 @@ type StackFutureProviderProps = PropsWithChildren<{
 
 export const StackFutureContext = createContext({
   clearFuture: () => {},
+  goForward: (): boolean => false,
   setVerticalBarItems: (_items: NativeStackHeaderItem[] | null) => {},
 });
 
@@ -118,6 +119,7 @@ export function StackFutureProvider({
     <StackFutureContext.Provider
       value={{
         clearFuture: () => (futureRoutes.current = []),
+        goForward,
         setVerticalBarItems: (items) => {
           pageItems.current = items;
           updateHeaderLeftItems();

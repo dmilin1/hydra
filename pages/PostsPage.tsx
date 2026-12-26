@@ -151,6 +151,7 @@ export default function PostsPage({
         contentName={subreddit}
       >
         <RedditDataScroller<Post>
+          refreshOnTabPress
           ListHeaderComponent={
             route.name === "PostsPage" ? (
               <SearchBar

@@ -14,6 +14,7 @@ import { useMMKVBoolean } from "react-native-mmkv";
 import MultiredditLink from "../components/RedditDataRepresentations/Multireddit/MultiredditLink";
 import SubredditCompactLink from "../components/RedditDataRepresentations/Subreddit/SubredditCompactLink";
 import { ThemeContext } from "../contexts/SettingsContexts/ThemeContext";
+import { StackFutureContext } from "../contexts/StackFutureContext";
 import { SubredditContext } from "../contexts/SubredditContext";
 import { useURLNavigation } from "../utils/navigation";
 import { FlashList, FlashListRef } from "@shopify/flash-list";
@@ -22,6 +23,7 @@ import {
   useTabBarInsets,
 } from "../contexts/TabBarInsetsContext";
 import { IS_LIQUID_GLASS, useGlassHeaderInset } from "../utils/liquidGlass";
+import { usePageTabPress } from "../utils/tabPress";
 import { SubredditListItem } from "../api/Subreddits";
 import { Multi } from "../api/Multireddit";
 
@@ -238,6 +240,8 @@ function TopButton({ item }: { item: TopButtonItem }) {
 export default function Subreddits() {
   const { theme } = useContext(ThemeContext);
   const { subreddits, multis } = useContext(SubredditContext);
+  const { goForward } = useContext(StackFutureContext);
+  usePageTabPress(goForward);
   const flashListRef = useRef<FlashListRef<ScrollItem>>(null);
   const headerInset = useGlassHeaderInset();
   const tabBarInsets = useTabBarInsets();

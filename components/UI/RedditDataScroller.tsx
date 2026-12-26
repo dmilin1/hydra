@@ -1,10 +1,12 @@
-import { FlashList, FlashListProps } from "@shopify/flash-list";
+import { FlashList, FlashListProps, FlashListRef } from "@shopify/flash-list";
 import * as Haptics from "expo-haptics";
 import { useContext, useEffect, useRef, useState } from "react";
 import {
   StyleSheet,
   RefreshControl,
   ActivityIndicator,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Text,
   View,
   ColorValue,
@@ -18,6 +20,8 @@ import {
   TabBarSpacer,
 } from "../../contexts/TabBarInsetsContext";
 import { modifyStat, Stat } from "../../db/functions/Stats";
+import { useGlassHeaderInset } from "../../utils/liquidGlass";
+import { usePageTabPress } from "../../utils/tabPress";
 
 /**
  * Future note for when I'm an idiot and the scroller gets all glitchy again.
@@ -40,6 +44,7 @@ type OverridableFlashListProps<T> = Omit<
 
 type RedditDataScrollerProps<T> = OverridableFlashListProps<T> & {
   showInitialLoader?: boolean;
+  refreshOnTabPress?: boolean;
   loadMore: () => Promise<void>;
   refresh: () => Promise<void>;
   data: T[];
@@ -59,7 +64,18 @@ export default function RedditDataScroller<T extends RedditDataObject>(
     props.showInitialLoader ?? true,
   );
 
-  const lastScrollPosition = useRef(0);
+  const headerInset = useGlassHeaderInset();
+  const listRef = useRef<FlashListRef<T>>(null);
+  const lastScrollPosition = useRef(-headerInset);
+
+  const trackScrollPosition = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const scrollPosition = e.nativeEvent.contentOffset.y;
+    modifyStat(
+      Stat.SCROLL_DISTANCE,
+      Math.abs(scrollPosition - lastScrollPosition.current),
+    );
+    lastScrollPosition.current = scrollPosition;
+  };
 
   const loadMoreData = async (refresh = false) => {
     if (props.fullyLoaded && !refresh) return;
@@ -75,6 +91,22 @@ export default function RedditDataScroller<T extends RedditDataObject>(
       setIsLoadingMore(false);
     }
   };
+
+  const refresh = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setRefreshing(true);
+    loadMoreData(true);
+  };
+
+  usePageTabPress(() => {
+    if (!props.refreshOnTabPress) return false;
+    if (lastScrollPosition.current > -headerInset / 2) {
+      listRef.current?.scrollToOffset({ offset: -headerInset, animated: true });
+    } else if (!refreshing) {
+      refresh();
+    }
+    return true;
+  });
 
   /**
    * The tintColor prop on the RefreshControl component is broken in React Native 0.81.5.
@@ -92,6 +124,7 @@ export default function RedditDataScroller<T extends RedditDataObject>(
     <FlashList<T>
       renderScrollComponent={TabBarScrollView}
       {...props}
+      ref={listRef}
       contentContainerStyle={{
         minHeight: "100%",
         ...props.contentContainerStyle,
@@ -102,23 +135,17 @@ export default function RedditDataScroller<T extends RedditDataObject>(
           style={{ backgroundColor: "red" }}
           tintColor={refreshControlColor}
           refreshing={refreshing}
-          onRefresh={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            setRefreshing(true);
-            loadMoreData(true);
-          }}
+          onRefresh={refresh}
         />
       }
       scrollEventThrottle={100}
       onScroll={(e) => {
         handleScrollForTabBar(e);
-        const scrollPosition = e.nativeEvent.contentOffset.y;
-        modifyStat(
-          Stat.SCROLL_DISTANCE,
-          Math.abs(scrollPosition - lastScrollPosition.current),
-        );
-        lastScrollPosition.current = scrollPosition;
+        trackScrollPosition(e);
       }}
+      onMomentumScrollEnd={trackScrollPosition}
+      onScrollToTop={trackScrollPosition}
+      scrollToOverflowEnabled
       onEndReachedThreshold={2}
       onEndReached={() => {
         loadMoreData();
