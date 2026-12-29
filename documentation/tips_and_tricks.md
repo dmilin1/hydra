@@ -13,6 +13,8 @@ These are lesser-known features and techniques that can significantly improve yo
 
 **Tap the Account tab again** while on your profile to open a quick account switcher and instantly swap between your logged-in accounts.
 
+**Tap the status bar twice** (iOS) to undo a scroll to top. The first tap takes you to the top of the page, and tapping again before scrolling takes you back to where you were.
+
 **Long press** on posts, comments, and images to access context menus with quick actions like save, share, copy, reply, and more. On subreddit and user pages, tap the "..." button for similar options.
 
 **Swipe Anywhere to Navigate** lets you swipe right from anywhere on the screen to go back. Enable it in [Gestures settings](hydra://settings/general/gestures). Note that enabling this disables right swipe actions — only left swipe actions remain active.

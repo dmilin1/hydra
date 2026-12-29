@@ -7,6 +7,7 @@ import {
 } from "react";
 import {
   LayoutChangeEvent,
+  Platform,
   ScrollView,
   ScrollViewInstance,
   ScrollViewProps,
@@ -19,10 +20,15 @@ import {
   ScrollViewMarker,
 } from "react-native-screens/experimental";
 
+import StatusBarReturnScrollView from "../components/UI/StatusBarReturnScrollView";
 import {
   TabBarHiddenContext,
   USES_NATIVE_TAB_BAR_MINIMIZE,
 } from "./TabScrollContext";
+
+// Only iOS has a status bar tap
+const MainScrollView =
+  Platform.OS === "ios" ? StatusBarReturnScrollView : ScrollView;
 
 type TabBarInsets = { bottom: number; left: number; right: number };
 
@@ -154,14 +160,14 @@ export function TabBarScrollView({
 }: ScrollViewProps & { ref?: React.Ref<ScrollViewInstance> }) {
   return USES_NATIVE_TAB_BAR_MINIMIZE ? (
     <ScrollViewMarker style={styles.container}>
-      <ScrollView
+      <MainScrollView
         ref={ref}
         {...props}
         contentInsetAdjustmentBehavior="automatic"
       />
     </ScrollViewMarker>
   ) : (
-    <ScrollView ref={ref} {...props} />
+    <MainScrollView ref={ref} {...props} />
   );
 }
 
