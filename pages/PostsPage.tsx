@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useMMKVObject, useMMKVString } from "react-native-mmkv";
 import { Post } from "../api/Posts";
 
 import { StackPageProps } from "../app/stack";
@@ -26,6 +27,11 @@ import PostDetails from "./PostDetails";
 import SplitViewOptions from "../components/UI/SplitViewOptions";
 import { useSplitViewSupport } from "../utils/useSplitViewSupport";
 import { getPosts } from "../api/gql/Posts";
+import {
+  isUntranslated,
+  TRANSLATION_LANGUAGE_KEY,
+  UNTRANSLATED_SUBREDDITS_KEY,
+} from "../api/gql/Translation";
 import KeyStore from "../utils/KeyStore";
 import { LAST_HOME_FEED_KEY } from "../constants/SettingsKeys";
 
@@ -66,6 +72,12 @@ export default function PostsPage({
 
   const shouldFilterSeen = getHideSeenURLStatus(url);
 
+  const [translationLanguage] = useMMKVString(TRANSLATION_LANGUAGE_KEY);
+  const [untranslatedSubreddits = []] = useMMKVObject<string[]>(
+    UNTRANSLATED_SUBREDDITS_KEY,
+  );
+  const untranslated = isUntranslated(subreddit, untranslatedSubreddits);
+
   const {
     data: posts,
     loadMoreData: loadMorePosts,
@@ -86,7 +98,7 @@ export default function PostsPage({
     // Reddit's feed pages are small (6 posts, then 24), so filters that remove
     // whole pages need a few more tries to find something to show.
     filterRetries: 8,
-    refreshDependencies: [searchText, sort, sortTime, homeFeed],
+    refreshDependencies: [searchText, sort, sortTime, homeFeed, untranslated],
   });
 
   useOfferGalleryMode({ url, posts });
@@ -123,6 +135,13 @@ export default function PostsPage({
         isFavorite(subreddit) ? "Unfavorite" : "Favorite",
         "Add to Multireddit",
         shouldFilterSeen ? "Show Seen Posts" : "Hide Seen Posts",
+        ...(translationLanguage && !isCombinedSubredditFeed
+          ? [
+              untranslated
+                ? ("Translate" as const)
+                : ("Don't Translate" as const),
+            ]
+          : []),
         "Sidebar",
         "Wiki",
         "Share",
@@ -142,7 +161,14 @@ export default function PostsPage({
         />
       ),
     });
-  }, [subreddits, shouldFilterSeen, sort, sortTime]);
+  }, [
+    subreddits,
+    shouldFilterSeen,
+    translationLanguage,
+    untranslated,
+    sort,
+    sortTime,
+  ]);
 
   return (
     <View style={styles.postsContainer}>

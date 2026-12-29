@@ -1,19 +1,26 @@
+import FontAwesome from "@react-native-vector-icons/fontawesome";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import React, { useContext } from "react";
-import { StyleSheet, Text } from "react-native";
-import { useMMKVString } from "react-native-mmkv";
+import { Alert, StyleSheet, Text, View } from "react-native";
+import { useMMKVObject, useMMKVString } from "react-native-mmkv";
 
 import {
+  toggleUntranslated,
   TRANSLATION_LANGUAGE_KEY,
   TRANSLATION_LANGUAGES,
+  UNTRANSLATED_SUBREDDITS_KEY,
 } from "../../../api/gql/Translation";
 import List from "../../../components/UI/List";
+import SectionTitle from "../../../components/UI/SectionTitle";
 import { ThemeContext } from "../../../contexts/SettingsContexts/ThemeContext";
 
 export default function Translation() {
   const { theme } = useContext(ThemeContext);
   const [storedLanguage, setLanguage] = useMMKVString(TRANSLATION_LANGUAGE_KEY);
   const language = storedLanguage ?? "";
+  const [untranslatedSubreddits = []] = useMMKVObject<string[]>(
+    UNTRANSLATED_SUBREDDITS_KEY,
+  );
 
   return (
     <>
@@ -29,7 +36,7 @@ export default function Translation() {
                 size={24}
                 color={theme.text}
                 // Like List's own icons: don't let it change the row height.
-                style={styles.check}
+                style={styles.rowIcon}
               />
             ) : (
               <></>
@@ -53,12 +60,61 @@ export default function Translation() {
         {"\n\n"}
         Only the languages Reddit can translate into are listed.
       </Text>
+      <View style={[styles.divider, { borderColor: theme.divider }]} />
+      <SectionTitle text="Untranslated Subreddits" />
+      <Text
+        style={[styles.textDescription, styles.noTop, { color: theme.text }]}
+      >
+        If you also read another language, you can keep subreddits in their
+        original language. With a translation language chosen, open a
+        subreddit's three-dot menu and select Don't Translate, and it will
+        appear here. Mixed feeds like Home and Popular still show its posts
+        translated.
+      </Text>
+      {untranslatedSubreddits.length > 0 && (
+        <List
+          items={untranslatedSubreddits.map((subreddit) => ({
+            key: subreddit,
+            text: subreddit,
+            icon: <FontAwesome name="reddit" size={24} color={theme.text} />,
+            rightIcon: (
+              <MaterialCommunityIcons
+                name="trash-can-outline"
+                size={24}
+                color={theme.text}
+                style={styles.rowIcon}
+              />
+            ),
+            onPress: () =>
+              Alert.alert(`Translate /r/${subreddit} again?`, "", [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Translate",
+                  onPress: () => toggleUntranslated(subreddit),
+                },
+              ]),
+          }))}
+        />
+      )}
+      <View style={styles.bottomSpace} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  check: {
+  divider: {
+    marginTop: 10,
+    marginBottom: 10,
+    marginHorizontal: 15,
+    borderBottomWidth: 1,
+  },
+  noTop: {
+    marginTop: 0,
+  },
+  bottomSpace: {
+    marginBottom: 50,
+  },
+  rowIcon: {
     marginVertical: -100,
   },
   textDescription: {

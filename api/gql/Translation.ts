@@ -30,3 +30,38 @@ export const TRANSLATION_LANGUAGE_KEY = "translationLanguage";
 export function getTranslationLanguage(): string | undefined {
   return KeyStore.getString(TRANSLATION_LANGUAGE_KEY) || undefined;
 }
+
+/** The subreddits (string[]) the user wants to read untranslated. */
+export const UNTRANSLATED_SUBREDDITS_KEY = "untranslatedSubreddits";
+
+function getUntranslatedSubreddits(): string[] {
+  return JSON.parse(KeyStore.getString(UNTRANSLATED_SUBREDDITS_KEY) ?? "[]");
+}
+
+const isSameSubreddit = (a: string, b: string) =>
+  a.toLowerCase() === b.toLowerCase();
+
+export function isUntranslated(
+  subreddit: string,
+  untranslated = getUntranslatedSubreddits(),
+): boolean {
+  return untranslated.some((name) => isSameSubreddit(name, subreddit));
+}
+
+export function toggleUntranslated(subreddit: string) {
+  const untranslated = getUntranslatedSubreddits();
+  KeyStore.set(
+    UNTRANSLATED_SUBREDDITS_KEY,
+    JSON.stringify(
+      isUntranslated(subreddit, untranslated)
+        ? untranslated.filter((name) => !isSameSubreddit(name, subreddit))
+        : [...untranslated, subreddit],
+    ),
+  );
+}
+
+/** Whether to translate a subreddit's content. Mixed feeds have no subreddit. */
+export function shouldTranslate(subreddit?: string): boolean {
+  if (!getTranslationLanguage()) return false;
+  return !subreddit || !isUntranslated(subreddit);
+}

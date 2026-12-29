@@ -3,6 +3,7 @@ import { ImageSource } from "expo-image";
 import { defineQuery, gql, GqlOperation } from "./GqlApi";
 import { checkSubredditAccess } from "./SubredditAccess";
 import { contentToHtml } from "./RichText";
+import { shouldTranslate } from "./Translation";
 import { Flair } from "../Flair";
 import { getOldRedditPostIds } from "../OldReddit";
 import { Award, Poll, Post, VoteOption } from "../Posts";
@@ -591,7 +592,12 @@ export async function getPosts(
   } else {
     ids = await getFeedPostIds(query, options.after);
   }
-  return await getPostsByIds(ids);
+  return await getPostsByIds(
+    ids,
+    redditURL.getPageType() === PageType.SUBREDDIT
+      ? redditURL.getSubreddit()
+      : undefined,
+  );
 }
 
 /**
@@ -610,24 +616,38 @@ export function isPost(post: any): boolean {
  * Fetches posts like Reddit's app does after loading a feed page. Returns the
  * raw GraphQL posts (for formatPost), skipping unavailable ones.
  */
-export async function getRawPostsByIds(ids: string[]): Promise<any[]> {
-  return (await getPostInfosByIds(ids)).filter(isPost);
+export async function getRawPostsByIds(
+  ids: string[],
+  subreddit?: string,
+): Promise<any[]> {
+  return (await getPostInfosByIds(ids, shouldTranslate(subreddit))).filter(
+    isPost,
+  );
 }
 
 /** PostsByIds' results as Reddit returns them, unavailable posts included. */
-export async function getPostInfosByIds(ids: string[]): Promise<any[]> {
+export async function getPostInfosByIds(
+  ids: string[],
+  translate: boolean,
+): Promise<any[]> {
   if (!ids.length) return [];
   const data = await gql(
     PostsByIds,
     { ...POSTS_BY_IDS_VARIABLES, ids },
-    { translate: true },
+    { translate },
   );
   return data.postsInfoByIds ?? [];
 }
 
-/** Fetches and formats posts by id (t3_...), skipping unavailable ones. */
-export async function getPostsByIds(ids: string[]): Promise<Post[]> {
-  return await formatPosts(await getRawPostsByIds(ids));
+/**
+ * Fetches and formats posts by id (t3_...), skipping unavailable ones. Pass
+ * `subreddit` when they're all from one, to respect its translation setting.
+ */
+export async function getPostsByIds(
+  ids: string[],
+  subreddit?: string,
+): Promise<Post[]> {
+  return await formatPosts(await getRawPostsByIds(ids, subreddit));
 }
 
 /** Formats a list's posts, skipping unavailable ones and ads. */

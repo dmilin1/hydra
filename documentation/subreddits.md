@@ -23,7 +23,7 @@ An A-Z scroller on the right side lets you quickly jump to subreddits by their f
 
 Tap a subreddit name anywhere in the app to open it. You can also use the Search tab to find subreddits by name or topic, or enter a URL directly. When viewing a subreddit, you'll see its posts with a search bar at the top for searching within that subreddit. Use the sort button to change post ordering (Best, Hot, New, Top, Rising).
 
-The three-dot menu (...) provides additional options including Subscribe/Unsubscribe, Favorite/Unfavorite, Add to Multireddit, New Post, Open in Gallery Mode, Sidebar, Wiki, and Share.
+The three-dot menu (...) provides additional options including Subscribe/Unsubscribe, Favorite/Unfavorite, Add to Multireddit, New Post, Open in Gallery Mode, Sidebar, Wiki, and Share. If you've chosen a language in [Translation settings](hydra://settings/general/translation), it also has "Don't Translate", which keeps that subreddit in its original language.
 
 ## Subscribing
 

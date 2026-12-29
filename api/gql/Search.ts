@@ -3,6 +3,7 @@ import { loadPage } from "./Paging";
 import { formatStandaloneComment, getCommentsByIds } from "./PostDetail";
 import { formatSubredditBase } from "./Subreddits";
 import { formatPosts, parseTime, POST_FRAGMENT_VARIABLES } from "./Posts";
+import { shouldTranslate } from "./Translation";
 import { Comment, PostDetail } from "../PostDetail";
 import { Post } from "../Posts";
 import { SearchResults, SearchType } from "../Search";
@@ -114,7 +115,7 @@ async function searchPosts(
         ...(sort ? { sort } : {}),
         ...(filters.length ? { filters } : {}),
       },
-      { translate: true },
+      { translate: shouldTranslate(options.subreddit) },
     );
     const list = data.search?.general?.posts;
     return {
@@ -281,7 +282,7 @@ export async function searchPostComments(
   const ids: string[] = (list?.edges ?? [])
     .map((edge: any) => edge?.node?.id)
     .filter(Boolean);
-  const comments = await getCommentsByIds(ids);
+  const comments = await getCommentsByIds(ids, post.subreddit);
   return {
     comments: ids.flatMap((id, index) => {
       const comment = comments.get(id);

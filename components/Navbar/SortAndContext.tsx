@@ -19,6 +19,7 @@ import { Touchable } from "react-native-gesture-handler";
 import { PostDetail } from "../../api/PostDetail";
 import { deleteUserContent } from "../../api/gql/UserContent";
 import { User } from "../../api/User";
+import { toggleUntranslated } from "../../api/gql/Translation";
 import { blockUser } from "../../api/gql/User";
 import { StackParamsList, URLRoutes } from "../../app/stack";
 import {
@@ -78,6 +79,8 @@ export type ContextTypes =
   | "Report"
   | "Show Seen Posts"
   | "Hide Seen Posts"
+  | "Translate"
+  | "Don't Translate"
   | "Sidebar"
   | "Wiki"
   | "Open in Gallery Mode"
@@ -408,6 +411,9 @@ export default function SortAndContext({
             ) {
               toggleHideSeenURL(currentPath);
               replaceURL(currentPath);
+            } else if (result === "Translate" || result === "Don't Translate") {
+              // PostsPage watches the stored list and refreshes.
+              toggleUntranslated(new RedditURL(currentPath).getSubreddit());
             } else if (result === "Sidebar") {
               const subreddit = new RedditURL(currentPath).getSubreddit();
               pushURL(`https://www.reddit.com/r/${subreddit}/about/`);

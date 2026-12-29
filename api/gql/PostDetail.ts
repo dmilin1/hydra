@@ -10,7 +10,7 @@ import {
 } from "./Posts";
 import { contentToHtml } from "./RichText";
 import { checkSubredditAccess } from "./SubredditAccess";
-import { getTranslationLanguage } from "./Translation";
+import { shouldTranslate } from "./Translation";
 import { Comment, PostDetail } from "../PostDetail";
 import KeyStore from "../../utils/KeyStore";
 import RedditURL from "../../utils/RedditURL";
@@ -176,16 +176,18 @@ function formatComment(
 /**
  * Full comments by id (t1_...), for comments listed somewhere with only a
  * preview (user pages, the inbox). Deleted ones are missing from the map:
- * they come back without a permalink to open them by.
+ * they come back without a permalink to open them by. Pass `subreddit` when
+ * they're all from one, to respect its translation setting.
  */
 export async function getCommentsByIds(
   ids: string[],
+  subreddit?: string,
 ): Promise<Map<string, any>> {
   if (!ids.length) return new Map();
   const data = await gql(
     LiveCommentsByIds,
     { ...COMMENT_FRAGMENT_VARIABLES, ids },
-    { translate: true },
+    { translate: shouldTranslate(subreddit) },
   );
   return new Map(
     (data.commentsByIds ?? [])
@@ -291,7 +293,7 @@ function buildCommentTree(
 
 async function getCommentForest(
   variables: Record<string, any>,
-  translate = true,
+  translate: boolean,
 ) {
   const data = await gql(
     PostComments,
@@ -322,15 +324,16 @@ const countComments = (forest: any): number =>
   (forest?.trees ?? []).filter((tree: any) => tree.node).length;
 
 /**
- * Loads a comment page translated, or untranslated if too much of it is still
- * missing. `isEnough` judges the translated forest.
+ * Loads a comment page, translated if `translate` is set and not too much of
+ * it is still missing. `isEnough` judges the translated forest.
  */
 async function getTranslatedCommentForest(
   variables: Record<string, any>,
+  translate: boolean,
   isEnough: (forest: any) => boolean | Promise<boolean>,
 ) {
-  const forest = await getCommentForest(variables);
-  if (!getTranslationLanguage() || (await isEnough(forest))) return forest;
+  const forest = await getCommentForest(variables, translate);
+  if (!translate || (await isEnough(forest))) return forest;
   return await getCommentForest(variables, false);
 }
 
@@ -359,11 +362,11 @@ export async function getPostsDetail(
         }
       : {}),
   };
-  const load = async () => {
-    const postRequest = getPostInfosByIds([name]);
+  const load = async (translate: boolean) => {
+    const postRequest = getPostInfosByIds([name], translate);
     const [posts, forest] = await Promise.all([
       postRequest,
-      getTranslatedCommentForest(commentVariables, async (forest) =>
+      getTranslatedCommentForest(commentVariables, translate, async (forest) =>
         // A comment link needs that comment. Otherwise compare with the
         // post's comment count, which arrives with the post.
         commentId
@@ -381,8 +384,9 @@ export async function getPostsDetail(
   };
 
   // Check the subreddit's status alongside the post, like the feeds do.
+  const translate = shouldTranslate(subreddit);
   let [[rawPost, forest], access] = await Promise.all([
-    load(),
+    load(translate),
     subreddit ? checkSubredditAccess(subreddit) : Promise.resolve(undefined),
   ]);
   // Links without a subreddit (/comments/<id>): check the post's. Posts on
@@ -391,9 +395,11 @@ export async function getPostsDetail(
     access = await checkSubredditAccess(rawPost.subreddit.name);
   }
   if (access === "declined") return undefined;
-  // Before opting in, Reddit may withhold the post or its comments.
-  if (access === "optedIn") {
-    [rawPost, forest] = await load();
+  // Before opting in, Reddit may withhold the post or its comments. Links
+  // without a subreddit may turn out to be from an untranslated one.
+  const translatePost = shouldTranslate(rawPost?.subreddit?.name ?? subreddit);
+  if (access === "optedIn" || translate !== translatePost) {
+    [rawPost, forest] = await load(translatePost);
   }
   // Reddit returns only the type for a profile post its author deleted.
   if (rawPost?.__typename === "DeletedProfilePost") {
@@ -447,6 +453,7 @@ export async function loadMoreComments(
       after: cursor,
       ...(sortType ? { sortType } : {}),
     },
+    shouldTranslate(postDetail.subreddit),
     (forest) => {
       const shown = countComments(forest);
       return hasEnoughComments(shown, expected, shown);
