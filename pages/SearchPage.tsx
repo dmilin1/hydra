@@ -14,11 +14,10 @@ import type { SearchBarCommands } from "react-native-screens";
 import { makeSearchURL } from "../api/Search";
 import { Subreddit, SubredditListItem } from "../api/Subreddits";
 import { getDiscoverSubreddits, getSearchResults } from "../api/gql/Search";
-import { StackPageProps, URLRoutes } from "../app/stack";
+import { StackPageProps } from "../app/stack";
 import SubredditIcon from "../components/RedditDataRepresentations/Post/PostParts/SubredditIcon";
 import List from "../components/UI/List";
 import { AccountContext } from "../contexts/AccountContext";
-import { MediaViewerContext } from "../contexts/MediaViewerContext";
 import { ThemeContext } from "../contexts/SettingsContexts/ThemeContext";
 import { SubredditContext } from "../contexts/SubredditContext";
 import {
@@ -27,26 +26,21 @@ import {
 } from "../contexts/TabBarInsetsContext";
 import { useDebouncedEffect } from "../utils/debounce";
 import KeyStore from "../utils/KeyStore";
-import { PageTypeToNavName } from "../utils/PageTypeToNavName";
+import { useURLNavigation } from "../utils/navigation";
 import RedditURL, { PageType } from "../utils/RedditURL";
-import { getOriginStack, pushOnOriginTab } from "../utils/searchOrigin";
+import { getOriginStack } from "../utils/searchOrigin";
 
 const RECENT_SEARCHES_KEY = "recentSearches";
 const MAX_RECENT_SEARCHES = 8;
 const MAX_YOUR_SUBREDDIT_MATCHES = 5;
 
-/**
- * Search acts like a modal over the tab it was opened from: whatever is picked
- * opens on that tab's stack, except full search results, which stay on the Search tab
- * and send what's picked from them to that tab too (see useURLNavigation).
- */
 export default function SearchPage({
   navigation,
 }: StackPageProps<"SearchPage">) {
   const { theme } = useContext(ThemeContext);
   const { currentUser } = useContext(AccountContext);
   const { subreddits: userSubs } = useContext(SubredditContext);
-  const { displayMedia } = useContext(MediaViewerContext);
+  const { pushURL } = useURLNavigation();
 
   const searchBarRef = useRef<SearchBarCommands>(null);
   const [query, setQuery] = useState("");
@@ -63,22 +57,10 @@ export default function SearchPage({
 
   const originStack = getOriginStack()?.getState();
 
-  const openURL = async (link: string) => {
-    const redditURL = (
-      await new RedditURL(link).resolveURL()
-    ).applyPreferredSorts();
-    const pageType = redditURL.getPageType();
-    const url = redditURL.url;
+  const openURL = (link: string) => {
     searchBarRef.current?.clearText();
     setQuery("");
-    if (pageType === PageType.IMAGE) {
-      displayMedia({ media: [[{ source: url, type: "image" }]] });
-      return;
-    }
-    const screen = PageTypeToNavName[pageType] as URLRoutes;
-    if (screen === "SearchResultsPage" || !pushOnOriginTab(screen, url)) {
-      navigation.push(screen, { url });
-    }
+    pushURL(link);
   };
 
   const search = (text: string) => {

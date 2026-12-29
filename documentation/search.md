@@ -5,7 +5,7 @@ description: Searching Reddit, subreddit search, search filters, and finding con
 
 # Searching Reddit
 
-Tap the **Search** tab from anywhere to start searching. Search opens over the tab you were on, and whatever you pick opens on that tab, so going back returns you to where you were. On iOS 26.1 and later, Search is the separate button beside the tab bar, and the tab bar turns into the search field when you tap it.
+Tap the **Search** tab from anywhere to start searching. Whatever you pick opens in the Search tab, so going back returns you to your search, and your place in the other tabs is kept. If you'd rather have picks open on the tab you were on before searching, turn on **Open Search Results in Previous Tab** in [Tab settings](hydra://settings/appearance/tabs). On iOS 26.1 and later, Search is the separate button beside the tab bar, and the tab bar turns into the search field when you tap it.
 
 ## Before You Type
 

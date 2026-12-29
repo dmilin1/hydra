@@ -50,7 +50,9 @@ export function useURLNavigation<
     } else if (
       !(
         func === "push" &&
-        route?.name === "SearchResultsPage" &&
+        (route?.name === "SearchPage" || route?.name === "SearchResultsPage") &&
+        // The results list itself always stays on the Search tab
+        navName !== "SearchResultsPage" &&
         pushOnOriginTab(navName as URLRoutes, url)
       )
     ) {

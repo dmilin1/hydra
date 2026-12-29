@@ -1,6 +1,6 @@
 ===METADATA===
 title: Appearance Settings
-description: Post appearance (compact mode, thumbnails on right, split view, subreddit display, text lengths, flairs, awards, blur options, summaries, start summary collapsed, auto-play, default video mute, live text, tap to collapse), comment appearance (vote indicators, AutoModerator, flairs, awards, summaries, start summary collapsed, tap to collapse, collapse children only, scroll to next button), tab appearance (username, hide or minimize on scroll), subreddits page appearance (show Popular, show All)
+description: Post appearance (compact mode, thumbnails on right, split view, subreddit display, text lengths, flairs, awards, blur options, summaries, start summary collapsed, auto-play, default video mute, live text, tap to collapse), comment appearance (vote indicators, AutoModerator, flairs, awards, summaries, start summary collapsed, tap to collapse, collapse children only, scroll to next button), tab appearance (username, hide or minimize on scroll, open search results in previous tab), subreddits page appearance (show Popular, show All)
 ===END METADATA===
 
 # Appearance Settings
@@ -76,6 +76,8 @@ Configure in [Tab Appearance settings](hydra://settings/appearance/tabs).
 **Show Username**: Displays your username in the bottom tab bar.
 
 **Hide on Infinite Scroll** (called **Minimize on Scroll** on iOS 26 and later): Hides the tab bar while scrolling down for more screen space. On iOS 26 and later, the tab bar shrinks to a compact Liquid Glass bar instead of disappearing.
+
+**Open Search Results in Previous Tab**: Opens what you pick in Search on the tab you were on before searching, instead of in the Search tab. The list of search results itself always stays in the Search tab. Off by default.
 
 ## Subreddits Page Appearance
 
