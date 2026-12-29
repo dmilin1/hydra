@@ -16,7 +16,7 @@ With an empty search field, Search lists your recent searches, your favorite sub
 Suggestions update while you type:
 
 - **Search for "..."** - Searches posts across Reddit
-- **Search r/... for "..."** - Searches only the subreddit you opened Search from
+- **Search r/... for "..."** - Searches only the subreddit or multireddit you opened Search from
 - **Go to r/... or u/...** - Type r/name or u/name, or paste a Reddit link, to jump straight to it
 - **Your Subreddits** - Matching subreddits you're subscribed to
 - **Subreddits** - Matches from across Reddit
@@ -27,11 +27,11 @@ To find users, search and switch to the **Users** tab of the results.
 
 Press search on the keyboard to see full results. Three tabs at the top switch between **Posts**, **Subreddits**, and **Users**, and the search bar above them lets you change your query. Post results can be sorted from the header. All three support infinite scrolling to load more results.
 
-## Searching Within a Subreddit
+## Searching Within a Subreddit or Multireddit
 
-When browsing a subreddit, a search bar appears at the top of the post list. Typing a query there will search within that subreddit only.
+When browsing a subreddit or multireddit, a search bar appears at the top of the post list. Typing a query there will search within that subreddit, or the multireddit's subreddits, only.
 
-Subreddit search includes sort options accessible from the header:
+These searches include sort options accessible from the header:
 
 - **Relevance** - Most relevant results first
 - **Hot** - Currently trending posts

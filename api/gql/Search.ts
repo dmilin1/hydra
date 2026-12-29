@@ -1,4 +1,5 @@
 import { defineQuery, gql } from "./GqlApi";
+import { getMultiSubredditNames } from "./Multireddit";
 import { loadPage } from "./Paging";
 import { formatStandaloneComment, getCommentsByIds } from "./PostDetail";
 import { formatSubredditBase } from "./Subreddits";
@@ -58,8 +59,8 @@ type SearchOptions = {
   limit?: number;
   sort?: string;
   time?: string;
-  /** Only posts in this subreddit. */
-  subreddit?: string;
+  /** Only posts in these subreddits. */
+  subreddits?: string[];
 };
 
 function formatSearchSubreddit(node: any): Subreddit {
@@ -96,13 +97,15 @@ async function searchPosts(
   options: SearchOptions,
 ): Promise<Post[]> {
   const sort = SEARCH_SORTS[options.sort?.toLowerCase() ?? ""];
+  // Reddit drops names that follow a space, so commas only.
+  const subredditNames = options.subreddits?.join(",");
   const filters = [
     ...(options.time ? [{ key: "time_range", value: options.time }] : []),
-    ...(options.subreddit
-      ? [{ key: "subreddit_names", value: options.subreddit }]
+    ...(subredditNames
+      ? [{ key: "subreddit_names", value: subredditNames }]
       : []),
   ];
-  const listKey = `posts:${text}:${sort}:${options.time}:${options.subreddit}`;
+  const listKey = `posts:${text}:${sort}:${options.time}:${subredditNames}`;
   return await loadPage<Post>(listKey, options.after, async (cursor) => {
     const data = await gql(
       SearchPosts,
@@ -115,7 +118,11 @@ async function searchPosts(
         ...(sort ? { sort } : {}),
         ...(filters.length ? { filters } : {}),
       },
-      { translate: shouldTranslate(options.subreddit) },
+      {
+        translate: shouldTranslate(
+          options.subreddits?.length === 1 ? options.subreddits[0] : undefined,
+        ),
+      },
     );
     const list = data.search?.general?.posts;
     return {
@@ -197,9 +204,12 @@ export async function getSearchResults<T extends SearchType>(
   return (await searchSubreddits(text, options)) as SearchResults<T>;
 }
 
+// Kept from a search's first page, as its cursors only work with the same names.
+const multiSubredditNames = new Map<string, string[]>();
+
 /**
- * Searches one subreddit's posts, from a subreddit search URL
- * (/r/<sub>/search/?q=...&sort=...&t=...).
+ * Searches the posts of one subreddit or multireddit, from a search URL
+ * (/r/<sub>/search/?q=...&sort=...&t=... or /user/<user>/m/<multi>/search/...).
  */
 export async function searchSubredditPosts(
   url: string,
@@ -209,14 +219,23 @@ export async function searchSubredditPosts(
   const query = redditURL.getQueryParam("q")?.trim();
   if (!query) return [];
   const subreddit = redditURL.getSubreddit();
+  const multiPath = redditURL.getMultiredditPath();
+  let subreddits: string[] | undefined;
+  if (multiPath) {
+    subreddits = options.after ? multiSubredditNames.get(multiPath) : undefined;
+    subreddits ??= await getMultiSubredditNames(multiPath);
+    multiSubredditNames.set(multiPath, subreddits);
+    // Without names, the search would cover all of Reddit.
+    if (!subreddits.length) return [];
+  } else if (!["all", "popular"].includes(subreddit.toLowerCase())) {
+    // Reddit filters on "all" literally and finds nothing.
+    subreddits = [subreddit];
+  }
   return await searchPosts(query, {
     after: options.after,
     sort: redditURL.getQueryParam("sort") ?? undefined,
     time: redditURL.getQueryParam("t") ?? undefined,
-    // Reddit filters on "all" literally and finds nothing.
-    subreddit: ["all", "popular"].includes(subreddit.toLowerCase())
-      ? undefined
-      : subreddit,
+    subreddits,
   });
 }
 

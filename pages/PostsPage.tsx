@@ -178,18 +178,13 @@ export default function PostsPage({
       >
         <RedditDataScroller<Post>
           ListHeaderComponent={
-            route.name === "PostsPage" ? (
+            route.name === "PostsPage" || route.name === "MultiredditPage" ? (
               <SearchBar
                 clearOnSearch={true}
                 searchOnBlur={false}
                 onSearch={(text) => {
                   if (!text) return;
-                  const newURL = new RedditURL(
-                    `https://www.reddit.com/r/${subreddit}/search/`,
-                  );
-                  newURL.changeQueryParam("q", text);
-                  newURL.changeQueryParam("restrict_sr", "true");
-                  navigation.pushURL(newURL.toString());
+                  navigation.pushURL(redditURL.getSearchWithinURL(text));
                 }}
               />
             ) : route.name === "Home" ? (

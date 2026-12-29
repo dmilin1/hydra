@@ -14,6 +14,11 @@ const MyAuthoredMultireddits = defineQuery(
   "39752da7022860e18d1b899324d28ee4cd2571e07f8fa2049a6905d525e4f9b7",
 );
 
+const MultiredditByPath = defineQuery(
+  "MultiredditByPath",
+  "ed0fc1586a461bc45acefea091c6ccf272548b59994e4943a37c5505b99fa4eb",
+);
+
 const AddSubredditsToMultireddit = defineOperation(
   "AddSubredditsToMultireddit",
   "3dbe9de6840b240e9e45480e384fdc52dd3ea633afd18b1984a8d3dc0381fb3e",
@@ -65,6 +70,27 @@ export async function getMyMultis(): Promise<Multi[]> {
     after = page?.pageInfo?.hasNextPage ? page.pageInfo.endCursor : null;
   } while (after);
   return multis;
+}
+
+/**
+ * The names of the subreddits and profiles (u_<name>) in any multireddit the
+ * user can see, not just their own. `multiPath` is <user>/<multireddit>.
+ */
+export async function getMultiSubredditNames(
+  multiPath: string,
+): Promise<string[]> {
+  const [user, name] = multiPath.split("/");
+  const data = await gql(MultiredditByPath, {
+    // Reddit only finds it without a leading slash.
+    path: `user/${user}/m/${name}`,
+    withSubreddits: true,
+  });
+  if (!data.multireddit) {
+    throw new Error("This multireddit is private or doesn't exist");
+  }
+  return formatMulti(data.multireddit).subreddits.map(
+    (subreddit) => subreddit.name,
+  );
 }
 
 /**

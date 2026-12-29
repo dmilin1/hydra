@@ -205,6 +205,16 @@ export default class RedditURL extends URL {
     return match ? `${match[1]}/${match[2]}` : "";
   }
 
+  getSearchWithinURL(text: string): string {
+    const [user, multi] = this.getMultiredditPath().split("/");
+    const feedPath = multi
+      ? `user/${user}/m/${multi}`
+      : `r/${this.getSubreddit()}`;
+    return new RedditURL(`https://www.reddit.com/${feedPath}/search/`)
+      .setQueryParams({ q: text, restrict_sr: "true" })
+      .toString();
+  }
+
   getPageType(): PageType {
     const relativePath = this.getRelativePath();
     if (this.url.startsWith("hydra://accounts")) {
@@ -246,6 +256,10 @@ export default class RedditURL extends URL {
       return PageType.INBOX;
     } else if (relativePath.startsWith("/chat")) {
       return PageType.CHAT;
+    } else if (
+      relativePath.match(/^\/(user|u)\/[^/]+\/m\/[^/]+\/search(\/|$)/)
+    ) {
+      return PageType.SUBREDDIT_SEARCH;
     } else if (relativePath.match(/\/(user|u)\/.*\/m\/.*/)) {
       return PageType.MULTIREDDIT;
     } else if (

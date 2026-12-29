@@ -170,10 +170,13 @@ export default function SearchPage({
   const originTopRoute = originStack?.routes[originStack.index ?? 0];
   const originURL = (originTopRoute?.params as { url?: string } | undefined)
     ?.url;
-  const originSubreddit =
-    originURL && !new RedditURL(originURL).isCombinedSubredditFeed()
-      ? new RedditURL(originURL).getSubreddit()
-      : null;
+  const origin = originURL ? new RedditURL(originURL) : null;
+  let originName: string | null = null;
+  if (origin?.getPageType() === PageType.MULTIREDDIT) {
+    originName = origin.getPageName();
+  } else if (origin && !origin.isCombinedSubredditFeed()) {
+    originName = `r/${origin.getSubreddit()}`;
+  }
 
   const jumpMatch = trimmedQuery.match(/^\/?(r|u|user)\/([\w-]+)\/?$/i);
   const jumpURL = jumpMatch
@@ -227,16 +230,10 @@ export default function SearchPage({
                       color={theme.iconPrimary}
                     />
                   ),
-                  text: `Search r/${originSubreddit} for "${trimmedQuery}"`,
-                  hide: !originSubreddit,
-                  onPress: () => {
-                    const url = new RedditURL(
-                      `https://www.reddit.com/r/${originSubreddit}/search/`,
-                    );
-                    url.changeQueryParam("q", trimmedQuery);
-                    url.changeQueryParam("restrict_sr", "true");
-                    openURL(url.toString());
-                  },
+                  text: `Search ${originName} for "${trimmedQuery}"`,
+                  hide: !originName,
+                  onPress: () =>
+                    origin && openURL(origin.getSearchWithinURL(trimmedQuery)),
                 },
                 {
                   key: "jump",
