@@ -32,7 +32,3 @@
 - 🐛 Favorite subreddits you aren't subscribed to
 
 - 🐛 "x" button on certain modals doesn't work with Apple Pencil (https://discord.com/channels/1257191666771558492/1257773342283268297/1448156327586173110)
-
-
-### Next
-- 🚀 Pricing changes ($2.99 -> $3.99 per month, $34.99 per year, $99.99 lifetime)

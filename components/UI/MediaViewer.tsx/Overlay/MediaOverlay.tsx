@@ -1,3 +1,4 @@
+import * as ExpoOrientation from "expo-screen-orientation";
 import {
   forwardRef,
   useEffect,
@@ -6,7 +7,10 @@ import {
   useState,
 } from "react";
 import { Animated, AppState, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  useSafeAreaFrame,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 import { Post } from "../../../../api/Posts";
 import { PostDetail } from "../../../../api/PostDetail";
@@ -29,6 +33,51 @@ import VideoSeekBar from "./VideoSeekBar";
 import { useVerticalBarEdgeIOS } from "expo-status-bar";
 
 const AUTO_HIDE_MS = 3500;
+
+// How far the folded iPhone Duo's camera reaches in from the screen edges
+const DUO_CAMERA_REACH = 66;
+
+/**
+ * The status bar is hidden on the iPhone Duo, but its side inset is still
+ * reported. Only the camera needs avoiding, so the insets are replaced with
+ * padding on whichever row the camera is in.
+ */
+function useHorizontalPadding() {
+  const insets = useSafeAreaInsets();
+  const { width, height } = useSafeAreaFrame();
+  const isIphoneDuo = !!useVerticalBarEdgeIOS();
+  const [orientation, setOrientation] = useState(
+    ExpoOrientation.Orientation.UNKNOWN,
+  );
+
+  useEffect(() => {
+    ExpoOrientation.getOrientationAsync().then(setOrientation);
+    const subscription = ExpoOrientation.addOrientationChangeListener((e) =>
+      setOrientation(e.orientationInfo.orientation),
+    );
+    return () => subscription.remove();
+  }, []);
+
+  if (!isIphoneDuo) {
+    const padding = { paddingLeft: insets.left, paddingRight: insets.right };
+    return { header: padding, bottom: padding };
+  }
+  // The unfolded screen is at least 669pt on its short side, the folded one 466pt
+  if (Math.min(width, height) > 500) return { header: {}, bottom: {} };
+  if (height > width) {
+    return { header: { paddingRight: DUO_CAMERA_REACH }, bottom: {} };
+  }
+  // Pads both possible corners until the landscape direction is known
+  const { LANDSCAPE_LEFT, LANDSCAPE_RIGHT } = ExpoOrientation.Orientation;
+  return {
+    header: {
+      paddingLeft: orientation === LANDSCAPE_LEFT ? 0 : DUO_CAMERA_REACH,
+    },
+    bottom: {
+      paddingRight: orientation === LANDSCAPE_RIGHT ? 0 : DUO_CAMERA_REACH,
+    },
+  };
+}
 
 export type MediaOverlayHandle = {
   toggle: () => void;
@@ -54,7 +103,7 @@ const MediaOverlay = forwardRef<MediaOverlayHandle, MediaOverlayProps>(
     ref,
   ) {
     const insets = useSafeAreaInsets();
-    const isIphoneDuo = !!useVerticalBarEdgeIOS();
+    const horizontalPadding = useHorizontalPadding();
     const [isBackgrounded, setIsBackgrounded] = useState(
       AppState.currentState === "background",
     );
@@ -162,17 +211,12 @@ const MediaOverlay = forwardRef<MediaOverlayHandle, MediaOverlayProps>(
           {
             paddingTop: insets.top,
             paddingBottom: insets.bottom,
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
             opacity: opacity.current,
           },
         ]}
         pointerEvents={visible ? "box-none" : "none"}
       >
         <OverlayInteractionContext.Provider value={{ bumpAutoHide }}>
-          {post ? (
-            <PostInfoHeader post={post} closeViewer={closeViewer} />
-          ) : null}
           <View style={styles.middle} pointerEvents="box-none">
             {showVideoControls ? (
               <PlaybackCluster
@@ -181,11 +225,13 @@ const MediaOverlay = forwardRef<MediaOverlayHandle, MediaOverlayProps>(
               />
             ) : null}
           </View>
+          {post ? (
+            <View style={horizontalPadding.header} pointerEvents="box-none">
+              <PostInfoHeader post={post} closeViewer={closeViewer} />
+            </View>
+          ) : null}
           <View
-            style={[
-              styles.bottom,
-              { marginRight: isIphoneDuo ? -insets.right : 0 },
-            ]}
+            style={[styles.bottom, horizontalPadding.bottom]}
             pointerEvents="box-none"
           >
             {showVideoControls ? (
@@ -248,12 +294,18 @@ const styles = StyleSheet.create({
     height: "100%",
     zIndex: 1,
   },
+  // Ignores the safe area so the controls line up with the media
   middle: {
-    flex: 1,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: "center",
     justifyContent: "center",
   },
   bottom: {
+    marginTop: "auto",
     gap: 10,
   },
   controlsCard: {

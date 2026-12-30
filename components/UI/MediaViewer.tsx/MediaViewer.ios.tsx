@@ -164,12 +164,15 @@ export default function MediaViewer({
     onFocusedItemChange(trueIndex + columnIndex);
   }, [rowIndex, columnIndex]);
 
+  // The side status bar can first appear after opening, when the Duo folds or rotates
   useEffect(() => {
-    // setHidden can't hide the iPhone Duo's vertical bar, so move it back to the top
     if (isIphoneDuo) StatusBar.setHidden(true, "slide");
+  }, [isIphoneDuo]);
+
+  useEffect(() => {
     ExpoOrientation.unlockAsync();
     return () => {
-      if (isIphoneDuo) StatusBar.setHidden(false, "slide");
+      StatusBar.setHidden(false, "slide");
       ExpoOrientation.lockAsync(ExpoOrientation.OrientationLock.PORTRAIT_UP);
     };
   }, []);
