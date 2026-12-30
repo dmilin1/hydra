@@ -1,5 +1,6 @@
 import { assertOk, defineOperation, gql } from "./GqlApi";
-import { VoteOption } from "../Posts";
+import { formatPoll } from "./Posts";
+import { Poll, VoteOption } from "../Posts";
 import { UserContent } from "../User";
 import { modifyStat, Stat } from "../../db/functions/Stats";
 
@@ -11,6 +12,11 @@ const UpdatePostVoteState = defineOperation(
 const UpdateCommentVoteState = defineOperation(
   "UpdateCommentVoteState",
   "a353fb29741128e9346380c4706af0bf59fc5767608ea6848039c57ae0b08fec",
+);
+
+const PollVote = defineOperation(
+  "PollVote",
+  "102f35b5a262ad0297e59c09d8b2b5c73d96da0e5ec0bd3bc9161666a7033098",
 );
 
 const VOTE_STATES: Record<VoteOption, string> = {
@@ -44,4 +50,20 @@ export async function vote(
   }
 
   return dir;
+}
+
+/**
+ * Votes in a post's poll and returns the poll with its results, which Reddit
+ * hides until then. Reddit has no way to take a poll vote back.
+ */
+export async function voteInPoll(
+  postName: string,
+  poll: Poll,
+  optionId: string,
+): Promise<Poll> {
+  const { updatePostPollVoteState: result } = await gql(PollVote, {
+    input: { postId: postName, optionId },
+  });
+  assertOk(result, "Failed to vote");
+  return formatPoll(result.poll) ?? { ...poll, selectedOptionId: optionId };
 }

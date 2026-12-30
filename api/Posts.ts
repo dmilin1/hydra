@@ -5,11 +5,16 @@ import { PostFlair } from "./PostFlair";
 import { OpenGraphData } from "../utils/URL";
 
 export type Poll = {
-  voteCount: number;
+  /** Null while Reddit hides the results: until the user votes or it closes. */
+  voteCount: number | null;
   options: {
     id: string;
     text: string;
+    voteCount: number | null;
   }[];
+  selectedOptionId: string | null;
+  /** In milliseconds. */
+  votingEndsAt: number;
 };
 
 export type Award = {

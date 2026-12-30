@@ -100,7 +100,19 @@ export default function PostDetailsComponent({
             {postDetail.title}
           </Text>
           {!mediaCollapsed && <PostSummary summary={postSummary} />}
-          {!mediaCollapsed && <PostMedia post={postDetail} />}
+          {!mediaCollapsed && (
+            <PostMedia
+              post={postDetail}
+              onChange={(changes) =>
+                // Split view may have moved on to another post by now.
+                setPostDetail((current) =>
+                  current?.id === postDetail.id
+                    ? { ...current, ...changes }
+                    : current,
+                )
+              }
+            />
+          )}
           <View style={styles.metadataContainer}>
             <View style={styles.metadataRow}>
               {postDetail.isStickied && (

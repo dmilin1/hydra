@@ -402,6 +402,7 @@ export default function PostComponent({
                   post={post}
                   maxLines={postTextLength}
                   renderHTML={false}
+                  onChange={(changes) => setPost({ ...post, ...changes })}
                 />
               )}
             </View>

@@ -19,16 +19,21 @@ import { CustomTheme } from "../../../../constants/Themes";
 import { Touchable } from "react-native-gesture-handler";
 import { textDirectionStyle } from "../../../../utils/textDirection";
 
+export type PostMediaChanges = Partial<Pick<Post, "poll" | "crossPost">>;
+
 type PostMediaProps = {
   post: Post | PostDetail;
   renderHTML?: boolean;
   maxLines?: number;
+  /** Without it, the post is static: its poll can't be voted in. */
+  onChange?: (changes: PostMediaChanges) => void;
 };
 
 export default function PostMedia({
   post,
   renderHTML = true,
   maxLines,
+  onChange,
 }: PostMediaProps) {
   const { theme } = useContext(ThemeContext);
   const { blurNSFW, blurSpoilers } = useContext(PostSettingsContext);
@@ -56,8 +61,16 @@ export default function PostMedia({
     customThemes = custThemes;
   }
 
-  return post.crossPost ? (
-    <CrossPost post={post.crossPost} />
+  const { crossPost } = post;
+
+  return crossPost ? (
+    <CrossPost
+      post={crossPost}
+      onChange={
+        onChange &&
+        ((changes) => onChange({ crossPost: { ...crossPost, ...changes } }))
+      }
+    />
   ) : (
     /**
      * Must not be flattened. Otherwise the blur cover gets inserted directly into the post's RNGH
@@ -119,7 +132,13 @@ export default function PostMedia({
             )}
         {post.poll && (
           <View style={styles.pollContainer}>
-            <PollViewer poll={post.poll} />
+            <PollViewer
+              // Lists recycle this component for other posts.
+              key={post.id}
+              postName={post.name}
+              poll={post.poll}
+              onVoted={onChange && ((poll) => onChange({ poll }))}
+            />
           </View>
         )}
         {customThemes.map((customTheme, i) => (

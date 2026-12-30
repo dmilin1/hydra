@@ -1,147 +1,191 @@
-import React, { useContext } from "react";
+import Feather from "@react-native-vector-icons/feather";
+import React, { useContext, useState } from "react";
 import { StyleSheet, View, Text } from "react-native";
-
-import { Poll } from "../../../../../api/Posts";
-import { ThemeContext } from "../../../../../contexts/SettingsContexts/ThemeContext";
 import { Touchable } from "react-native-gesture-handler";
 
-export default function PollViewer({ poll }: { poll: Poll }) {
+import { voteInPoll } from "../../../../../api/gql/Vote";
+import { Poll } from "../../../../../api/Posts";
+import { ThemeContext } from "../../../../../contexts/SettingsContexts/ThemeContext";
+import Time from "../../../../../utils/Time";
+import useWriteWithToast from "../../../../../utils/useWriteWithToast";
+
+type PollViewerProps = {
+  postName: string;
+  poll: Poll;
+  /** Without it, the poll can't be voted in. */
+  onVoted?: (poll: Poll) => void;
+};
+
+export default function PollViewer({
+  postName,
+  poll,
+  onVoted,
+}: PollViewerProps) {
   const { theme } = useContext(ThemeContext);
-  const [selectedOption, setSelectedOption] = React.useState<
-    number | undefined
-  >(undefined);
+  const runWrite = useWriteWithToast();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isVoting, setIsVoting] = useState(false);
+  const [now] = useState(Date.now);
+
+  const { voteCount } = poll;
+  const isOpen = poll.votingEndsAt > now;
+  const canVote = !!onVoted && isOpen && !poll.selectedOptionId;
+  const canSubmit = !!selectedId && !isVoting;
+
+  const timeToEnd = new Time(poll.votingEndsAt).prettyTimeSince(new Date(now));
+  const status = isOpen ? `Closes in ${timeToEnd}` : `Closed ${timeToEnd} ago`;
+
+  const submitVote = async () => {
+    if (!onVoted || !selectedId || isVoting) return;
+    setIsVoting(true);
+    const newPoll = await runWrite("vote", () =>
+      voteInPoll(postName, poll, selectedId),
+    );
+    setIsVoting(false);
+    if (newPoll) onVoted(newPoll);
+  };
 
   return (
-    <View
-      style={[
-        styles.pollContainer,
-        {
-          borderColor: theme.tint,
-        },
-      ]}
-    >
-      <View
-        style={[
-          styles.voteCountContainer,
-          {
-            borderColor: theme.tint,
-          },
-        ]}
-      >
-        <Text
-          style={[
-            styles.pollText,
-            {
-              color: theme.subtleText,
-            },
-          ]}
-        >
-          {poll.voteCount.toLocaleString()} votes
+    <View style={[styles.pollContainer, { borderColor: theme.tint }]}>
+      <View style={[styles.statusContainer, { borderColor: theme.tint }]}>
+        <Text style={{ color: theme.subtleText }}>
+          {voteCount !== null &&
+            `${voteCount.toLocaleString()} ${voteCount === 1 ? "vote" : "votes"}  •  `}
+          {status}
         </Text>
       </View>
-      <View
-        style={[
-          styles.pollInnerContainer,
-          {
-            borderColor: theme.tint,
-          },
-        ]}
-      >
-        {poll.options.map((option, i) => (
-          <Touchable
-            key={i}
-            style={styles.pollItem}
-            activeOpacity={0.8}
-            animationDuration={{ in: 0, out: 150 }}
-            onPress={() => setSelectedOption(i)}
-            hitSlop={10}
-          >
-            <View
-              style={[
-                styles.radioButton,
-                {
-                  borderColor: theme.subtleText,
-                  backgroundColor: theme.tint,
-                },
-              ]}
-            >
-              {selectedOption === i && (
+      <View style={styles.optionsContainer}>
+        {poll.options.map((option) => {
+          if (voteCount !== null) {
+            const votes = option.voteCount ?? 0;
+            const percent = voteCount
+              ? Math.round((votes / voteCount) * 100)
+              : 0;
+            const isChosen = option.id === poll.selectedOptionId;
+            return (
+              <View
+                key={option.id}
+                style={[styles.result, { backgroundColor: theme.tint }]}
+                accessible={true}
+                accessibilityLabel={`${option.text}, ${percent}%, ${votes} ${votes === 1 ? "vote" : "votes"}${isChosen ? ", your vote" : ""}`}
+              >
                 <View
                   style={[
-                    styles.radioButtonInner,
+                    styles.resultBar,
                     {
+                      width: `${percent}%`,
                       backgroundColor: theme.iconPrimary,
+                      opacity: isChosen ? 0.5 : 0.25,
                     },
                   ]}
                 />
+                <Text style={[styles.optionText, { color: theme.text }]}>
+                  {option.text}
+                </Text>
+                {isChosen && (
+                  <Feather name="check" size={16} color={theme.text} />
+                )}
+                <Text style={{ color: theme.subtleText }}>
+                  {votes.toLocaleString()}
+                </Text>
+                <Text style={[styles.percent, { color: theme.text }]}>
+                  {percent}%
+                </Text>
+              </View>
+            );
+          }
+          return (
+            <Touchable
+              key={option.id}
+              style={styles.option}
+              activeOpacity={0.8}
+              animationDuration={{ in: 0, out: 150 }}
+              disabled={!canVote || isVoting}
+              onPress={() => setSelectedId(option.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selectedId === option.id }}
+            >
+              {canVote && (
+                <View
+                  // Flattened, the dot would be inserted into the Touchable
+                  // and drawn below this view. See PostMedia's blur cover.
+                  collapsable={false}
+                  style={[
+                    styles.radioButton,
+                    {
+                      borderColor: theme.subtleText,
+                      backgroundColor: theme.tint,
+                    },
+                  ]}
+                >
+                  {selectedId === option.id && (
+                    <View
+                      style={[
+                        styles.radioButtonInner,
+                        { backgroundColor: theme.iconPrimary },
+                      ]}
+                    />
+                  )}
+                </View>
               )}
-            </View>
-            <View style={styles.pollTextContainer}>
-              <Text
-                style={[
-                  styles.pollText,
-                  {
-                    color: theme.text,
-                  },
-                ]}
-              >
+              <Text style={[styles.optionText, { color: theme.text }]}>
                 {option.text}
               </Text>
-            </View>
-          </Touchable>
-        ))}
+            </Touchable>
+          );
+        })}
       </View>
-      <View
-        style={[
-          styles.voteButtonContainer,
-          {
-            borderColor: theme.tint,
-          },
-        ]}
-      >
-        <Touchable
-          style={[
-            styles.voteButton,
-            {
-              backgroundColor: theme.tint,
-            },
-          ]}
-          activeOpacity={0.8}
-          animationDuration={{ in: 0, out: 150 }}
-          onPress={() => alert("voted")}
-          hitSlop={10}
-        >
-          <Text
+      {canVote && (
+        <View style={[styles.voteContainer, { borderColor: theme.tint }]}>
+          <Touchable
             style={[
-              styles.voteButtonText,
-              {
-                color: theme.iconOrTextButton,
-              },
+              styles.voteButton,
+              { backgroundColor: theme.tint, opacity: canSubmit ? 1 : 0.5 },
             ]}
+            activeOpacity={0.8}
+            animationDuration={{ in: 0, out: 150 }}
+            disabled={!canSubmit}
+            onPress={submitVote}
+            hitSlop={5}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canSubmit }}
           >
-            Vote
+            <Text
+              style={[styles.voteButtonText, { color: theme.iconOrTextButton }]}
+            >
+              {isVoting ? "Voting..." : "Vote"}
+            </Text>
+          </Touchable>
+          <Text style={[styles.hint, { color: theme.subtleText }]}>
+            Results appear after you vote or when the poll closes
           </Text>
-        </Touchable>
-      </View>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   pollContainer: {
-    flex: 1,
     borderWidth: 2,
     borderRadius: 5,
   },
-  voteCountContainer: {
+  statusContainer: {
     padding: 5,
     paddingLeft: 10,
     borderBottomWidth: 2,
   },
-  voteCountText: {},
-  pollInnerContainer: {
-    flex: 1,
+  optionsContainer: {
     padding: 10,
+    gap: 5,
+  },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 5,
+  },
+  optionText: {
+    flex: 1,
   },
   radioButton: {
     width: 20,
@@ -156,20 +200,31 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: 100,
   },
-  pollItem: {
-    flex: 1,
+  result: {
     flexDirection: "row",
     alignItems: "center",
-    marginVertical: 5,
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 5,
+    overflow: "hidden",
   },
-  pollTextContainer: {
-    flex: 1,
+  resultBar: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
   },
-  pollText: {},
-  voteButtonContainer: {
-    padding: 5,
+  percent: {
+    minWidth: 38,
+    textAlign: "right",
+    fontWeight: "600",
+  },
+  voteContainer: {
+    padding: 8,
     borderTopWidth: 2,
     alignItems: "center",
+    gap: 6,
   },
   voteButton: {
     width: 150,
@@ -181,5 +236,9 @@ const styles = StyleSheet.create({
   },
   voteButtonText: {
     fontWeight: "600",
+  },
+  hint: {
+    fontSize: 12,
+    textAlign: "center",
   },
 });

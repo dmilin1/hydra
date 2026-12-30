@@ -314,17 +314,25 @@ function formatPostFlair(flair: any): PostFlair | null {
   };
 }
 
-function formatPoll(poll: any): Poll | undefined {
+export function formatPoll(poll: any): Poll | undefined {
   if (!poll?.options) return undefined;
+  const hasResults = poll.options.some(
+    (option: any) => option.voteCount != null,
+  );
   return {
-    voteCount: poll.options.reduce(
-      (total: number, option: any) => total + (option.voteCount ?? 0),
-      0,
-    ),
+    voteCount: hasResults
+      ? poll.options.reduce(
+          (total: number, option: any) => total + (option.voteCount ?? 0),
+          0,
+        )
+      : null,
     options: poll.options.map((option: any) => ({
       id: option.id,
       text: option.text,
+      voteCount: hasResults ? (option.voteCount ?? 0) : null,
     })),
+    selectedOptionId: poll.selectedOptionId ?? null,
+    votingEndsAt: parseTime(poll.votingEndsAt) * 1000,
   };
 }
 

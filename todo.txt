@@ -1,6 +1,4 @@
 ### Hard
-- 🚀 Get polls working
-
 - 🚀 Accessibility support
 
 - 🚀 Endpoint caching, future navigation stack state caching

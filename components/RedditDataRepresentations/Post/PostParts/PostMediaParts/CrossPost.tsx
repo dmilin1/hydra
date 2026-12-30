@@ -5,7 +5,7 @@ import { StyleSheet, View, Text } from "react-native";
 import { Post } from "../../../../../api/Posts";
 import { ThemeContext } from "../../../../../contexts/SettingsContexts/ThemeContext";
 import { useURLNavigation } from "../../../../../utils/navigation";
-import PostMedia from "../PostMedia";
+import PostMedia, { PostMediaChanges } from "../PostMedia";
 import SubredditIcon from "../SubredditIcon";
 import { PostSettingsContext } from "../../../../../contexts/SettingsContexts/PostSettingsContext";
 import { Touchable } from "react-native-gesture-handler";
@@ -13,9 +13,10 @@ import { textDirectionStyle } from "../../../../../utils/textDirection";
 
 type CrossPostProps = {
   post: Post;
+  onChange?: (changes: PostMediaChanges) => void;
 };
 
-export default function CrossPost({ post }: CrossPostProps) {
+export default function CrossPost({ post, onChange }: CrossPostProps) {
   const { theme } = useContext(ThemeContext);
   const { pushURL } = useURLNavigation();
   const { postTextLength } = useContext(PostSettingsContext);
@@ -37,7 +38,12 @@ export default function CrossPost({ post }: CrossPostProps) {
       </Text>
 
       <View style={styles.mediaContainer}>
-        <PostMedia post={post} renderHTML={false} maxLines={postTextLength} />
+        <PostMedia
+          post={post}
+          renderHTML={false}
+          maxLines={postTextLength}
+          onChange={onChange}
+        />
       </View>
 
       <View style={styles.footer}>
