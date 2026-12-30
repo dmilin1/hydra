@@ -1,6 +1,13 @@
 import Feather from "@react-native-vector-icons/feather";
 import React, { useContext, useRef, useEffect, useState } from "react";
-import { StyleSheet, View, Text, ActivityIndicator, Alert } from "react-native";
+import {
+  StyleSheet,
+  View,
+  Text,
+  ActivityIndicator,
+  Alert,
+  Platform,
+} from "react-native";
 import { Touchable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -59,34 +66,50 @@ const INJECTED_JAVASCRIPT = `
 `;
 
 /**
- * Sign in with Apple JS opens a popup and waits for it to postMessage back to
- * window.opener. WebView can't create real popups, so hand Apple JS a fake
- * window and show the URL in a second WebView whose messages get relayed here.
+ * Apple's and Google's sign in open a popup that messages window.opener.
+ * WebView can't create real popups, so hand Reddit's page a fake window and
+ * show the URL in a second WebView whose messages get relayed here.
+ *
+ * Google's popup answers over a MessagePort, which can't cross WebViews, so
+ * each side gets a stand-in for the other's end of it.
  */
-const REDDIT_APPLE_POPUP_SHIM = `
+const REDDIT_POPUP_SHIM = `
   (() => {
     const post = (msg) => window.ReactNativeWebView.postMessage(JSON.stringify(msg));
     const nativeOpen = window.open;
     let popup = null;
+    let port = null;
     window.open = function (url, ...rest) {
-      if (typeof url === 'string' && url.startsWith('https://appleid.apple.com/')) {
+      if (/^https:\\/\\/(appleid\\.apple|accounts\\.google)\\.com\\//.test(url)) {
         popup = {
           closed: false,
+          focus() {},
           close() {
             if (this.closed) return;
             this.closed = true;
-            post({ type: 'appleClose' });
+            post({ type: 'popupClose' });
           },
         };
-        post({ type: 'appleOpen', url });
+        post({ type: 'popupOpen', url: String(url) });
         return popup;
       }
       return nativeOpen.call(window, url, ...rest);
     };
-    window.__hydraApple = {
-      message: (data) => window.dispatchEvent(
-        new MessageEvent('message', { data, origin: 'https://appleid.apple.com' }),
-      ),
+    window.__hydraPopup = {
+      message: ({ data, origin }) => {
+        const event = new MessageEvent('message', { data, origin });
+        // The constructor only accepts real windows as the source.
+        Object.defineProperty(event, 'source', {
+          value: {
+            postMessage: (reply, _origin, ports) => {
+              port = ports?.[0];
+              post({ type: 'popupReply', data: reply, origin: location.origin });
+            },
+          },
+        });
+        window.dispatchEvent(event);
+      },
+      portMessage: ({ data }) => port?.postMessage(data),
       // Apple JS polls popup.closed to detect the user backing out.
       closed: () => { if (popup) popup.closed = true; },
     };
@@ -94,14 +117,23 @@ const REDDIT_APPLE_POPUP_SHIM = `
   true;
 `;
 
-const APPLE_OPENER_SHIM = `
+const POPUP_OPENER_SHIM = `
   (() => {
-    const post = (msg) => window.ReactNativeWebView.postMessage(JSON.stringify(msg));
-    Object.defineProperty(window, 'opener', {
-      configurable: true,
-      get: () => ({ closed: false, postMessage: (data) => post({ type: 'appleMessage', data }) }),
-    });
-    window.close = () => post({ type: 'appleClose' });
+    const post = (type, data) => window.ReactNativeWebView.postMessage(
+      JSON.stringify({ type, data, origin: location.origin }),
+    );
+    const opener = { closed: false, postMessage: (data) => post('message', data) };
+    Object.defineProperty(window, 'opener', { configurable: true, get: () => opener });
+    window.close = () => post('close');
+    window.__hydraOpenerReply = ({ data, origin }) => {
+      const event = new MessageEvent('message', { data, origin });
+      // Not a real MessagePort: those deliver async, and Google closes the
+      // popup right after sending the credential.
+      Object.defineProperty(event, 'ports', {
+        value: [{ postMessage: (data) => post('portMessage', data) }],
+      });
+      window.dispatchEvent(event);
+    };
   })();
   true;
 `;
@@ -119,16 +151,18 @@ export default function Login() {
   const { logIn, doWithTempLogout } = useContext(AccountContext);
   const { setModal } = useContext(ModalContext);
   const [canShow, setCanShow] = useState(false);
-  const [appleUrl, setAppleUrl] = useState<string | null>(null);
+  const [popupUrl, setPopupUrl] = useState<string | null>(null);
+  const isApplePopup = popupUrl?.startsWith("https://appleid.apple.com/");
 
   const loginFinished = useRef(false);
   const resolver = useRef<((value: boolean) => void) | null>(null);
   const redditWebView = useRef<WebView<object>>(null);
+  const popupWebView = useRef<WebView<object>>(null);
 
-  const closeApplePopup = () => {
-    setAppleUrl(null);
+  const closePopup = () => {
+    setPopupUrl(null);
     redditWebView.current?.injectJavaScript(
-      "window.__hydraApple?.closed(); true;",
+      "window.__hydraPopup?.closed(); true;",
     );
   };
 
@@ -187,15 +221,17 @@ export default function Login() {
         <View style={styles.navbar}>
           <View style={styles.navbarTitleContainer}>
             <Text style={styles.navbarText}>
-              {appleUrl ? "Sign in with Apple" : "Login"}
+              {!popupUrl
+                ? "Login"
+                : isApplePopup
+                  ? "Sign in with Apple"
+                  : "Sign in with Google"}
             </Text>
           </View>
           <Touchable
             activeOpacity={0.2}
             animationDuration={{ in: 0, out: 150 }}
-            onPress={() =>
-              appleUrl ? closeApplePopup() : handleLoginCanceled()
-            }
+            onPress={() => (popupUrl ? closePopup() : handleLoginCanceled())}
             style={styles.closeButton}
             hitSlop={15}
           >
@@ -225,32 +261,44 @@ export default function Login() {
               }}
               userAgent={USER_AGENT}
               injectedJavaScript={INJECTED_JAVASCRIPT}
-              injectedJavaScriptBeforeContentLoaded={REDDIT_APPLE_POPUP_SHIM}
+              injectedJavaScriptBeforeContentLoaded={REDDIT_POPUP_SHIM}
               // Injected js doesn't run unless you pass a function here.
               onMessage={(event) => {
                 const message = JSON.parse(event.nativeEvent.data);
-                if (message.type === "appleOpen") setAppleUrl(message.url);
-                if (message.type === "appleClose") closeApplePopup();
+                if (message.type === "popupOpen") setPopupUrl(message.url);
+                if (message.type === "popupClose") closePopup();
+                if (message.type === "popupReply") {
+                  popupWebView.current?.injectJavaScript(
+                    `window.__hydraOpenerReply?.(${JSON.stringify(message)}); true;`,
+                  );
+                }
               }}
             />
           )}
-          {appleUrl ? (
+          {popupUrl ? (
             <WebView
-              source={{ uri: appleUrl }}
+              ref={popupWebView}
+              source={{ uri: popupUrl }}
               // style only reaches the inner native view; the wrapper is flex: 1.
-              containerStyle={styles.applePopup}
+              containerStyle={styles.popup}
               sharedCookiesEnabled={true}
               thirdPartyCookiesEnabled={true}
-              userAgent={USER_AGENT}
-              injectedJavaScriptBeforeContentLoaded={APPLE_OPENER_SHIM}
+              // Google refuses Android WebViews that claim to be an iPhone.
+              userAgent={
+                Platform.OS === "android" && !isApplePopup
+                  ? undefined
+                  : USER_AGENT
+              }
+              injectedJavaScriptBeforeContentLoaded={POPUP_OPENER_SHIM}
               onMessage={(event) => {
                 const message = JSON.parse(event.nativeEvent.data);
-                if (message.type === "appleMessage") {
+                if (message.type === "close") {
+                  closePopup();
+                } else {
                   redditWebView.current?.injectJavaScript(
-                    `window.__hydraApple?.message(${JSON.stringify(message.data)}); true;`,
+                    `window.__hydraPopup?.${message.type}(${JSON.stringify(message)}); true;`,
                   );
                 }
-                if (message.type === "appleClose") closeApplePopup();
               }}
             />
           ) : null}
@@ -309,7 +357,7 @@ const styles = StyleSheet.create({
   webView: {
     flex: 1,
   },
-  applePopup: {
+  popup: {
     position: "absolute",
     top: 0,
     bottom: 0,

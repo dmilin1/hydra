@@ -18,13 +18,9 @@
 - 🚀 Add advanced search operators and filters (https://medium.com/@nammooo/reddit-advance-search-operators-and-filters-310206356be1)
 
 ### Medium
-- 🚀 Add sort to search tab
-
 - 🚀 Add favorited subreddit reordering
 
 - 🚀 Find a way to make compact mode toggleable quickly
-
-- 🐛 Figure out why Google sign in is missing in the login screen
 
 ### Easy
 - 🐛 Editing a comment on the user page then clicking the link causes a crash
