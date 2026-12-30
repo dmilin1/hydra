@@ -25,6 +25,13 @@ export async function getOldRedditPostIds(
   if (after) url += `${path.includes("?") ? "&" : "?"}after=${after}`;
 
   const response = await safeFetch(url, {
+    /**
+     * Reddit lets the logged out redirect be cached for an hour, and Android
+     * would keep following it after logging in. This resulted in users being
+     * shown the "login to a reddit account to see this" error even when logged
+     * in.
+     */
+    cache: "no-store",
     headers: { "User-Agent": USER_AGENT },
   });
   // Logged out users are redirected to the login page.
