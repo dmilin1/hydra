@@ -558,7 +558,7 @@ export default function Stats() {
       <View style={[styles.funFactsSection, { backgroundColor: theme.tint }]}>
         {[
           "🔒 All these stats are stored locally on your device. They are not sent to any servers.",
-          "❤️ I am incredibly grateful to those of you who have chosen to subscribe to Hydra Pro. I build Hydra in my spare time as a passion project, but as it grows in popularity, it becomes more and more expensive to keep running. Your ongoing support is what keeps Hydra alive.",
+          "❤️ I am incredibly grateful to those of you who have chosen to support Hydra with Hydra Pro. I build Hydra in my spare time as a passion project, but as it grows in popularity, it becomes more and more expensive to keep running. Your ongoing support is what keeps Hydra alive.",
         ].map((fact) => (
           <Text
             key={fact}

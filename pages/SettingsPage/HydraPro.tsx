@@ -1,29 +1,18 @@
-import React, { useContext, useEffect, useState } from "react";
-import { StyleSheet, Text, Image, View, ActivityIndicator } from "react-native";
+import React, { useContext, useEffect } from "react";
+import { StyleSheet, Text, Image, View } from "react-native";
 import { Touchable } from "react-native-gesture-handler";
 
 import { ThemeContext } from "../../contexts/SettingsContexts/ThemeContext";
 import { SubscriptionsContext } from "../../contexts/SubscriptionsContext";
-import Time from "../../utils/Time";
 import HydraProFeatureList from "../../components/UI/HydraProFeatureList";
+import ProPlanPicker from "../../components/UI/ProPlanPicker";
 import { useURLNavigation } from "../../utils/navigation";
 
 export default function HydraPro() {
   const { theme } = useContext(ThemeContext);
   const { pushURL } = useURLNavigation();
-  const {
-    isPro,
-    buyPro,
-    proOffering,
-    isLoadingProductsAndOfferings,
-    purchasesInitialized,
-    inGracePeriod,
-    gracePeriodEndsAt,
-    getCustomerInfo,
-    restorePurchases,
-  } = useContext(SubscriptionsContext);
-
-  const [isPurchasing, setIsPurchasing] = useState(false);
+  const { isPro, getCustomerInfo, restorePurchases } =
+    useContext(SubscriptionsContext);
 
   useEffect(() => {
     getCustomerInfo(true);
@@ -57,86 +46,14 @@ export default function HydraPro() {
         >
           Unlock the full potential of Hydra
         </Text>
-        {isLoadingProductsAndOfferings ? (
-          <ActivityIndicator
-            size="small"
-            color={theme.subtleText}
-            style={styles.priceLoader}
-          />
-        ) : (
-          proOffering?.product.priceString && (
-            <Text
-              style={[
-                styles.priceText,
-                {
-                  color: theme.subtleText,
-                },
-              ]}
-            >
-              {proOffering.product.priceString} per month
-            </Text>
-          )
-        )}
       </View>
 
       <View style={styles.featuresContainer}>
         <HydraProFeatureList />
       </View>
 
-      <Touchable
-        onPress={async () => {
-          setIsPurchasing(true);
-          await buyPro();
-          setIsPurchasing(false);
-        }}
-        activeOpacity={0.5}
-        animationDuration={{ in: 0, out: 150 }}
-        style={[
-          styles.upgradeButton,
-          {
-            backgroundColor: theme.buttonBg,
-          },
-        ]}
-        disabled={isLoadingProductsAndOfferings || !purchasesInitialized}
-      >
-        <View style={styles.upgradeButtonContent}>
-          <Text
-            style={[
-              styles.upgradeButtonText,
-              {
-                color: theme.buttonText,
-              },
-            ]}
-          >
-            {isLoadingProductsAndOfferings ||
-            !purchasesInitialized ||
-            isPurchasing ? (
-              <ActivityIndicator size="small" color={theme.buttonText} />
-            ) : inGracePeriod ? (
-              "Renew Subscription"
-            ) : isPro ? (
-              "Manage Subscription"
-            ) : proOffering?.product.priceString ? (
-              `Upgrade Now - ${proOffering.product.priceString}`
-            ) : (
-              "Upgrade to Pro"
-            )}
-          </Text>
-          {isLoadingProductsAndOfferings && (
-            <ActivityIndicator
-              size="small"
-              color={theme.text}
-              style={styles.buttonLoader}
-            />
-          )}
-        </View>
-      </Touchable>
-      {gracePeriodEndsAt && (
-        <Text style={[styles.gracePeriodText, { color: theme.text }]}>
-          Your subscription will end in{" "}
-          {new Time(gracePeriodEndsAt).prettyTimeSince()}
-        </Text>
-      )}
+      <ProPlanPicker />
+
       <Touchable
         onPress={async () => {
           await restorePurchases();
@@ -193,42 +110,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
     marginBottom: 8,
   },
-  priceText: {
-    fontSize: 16,
-    fontWeight: "500",
-    marginTop: 4,
-  },
-  priceLoader: {
-    marginTop: 8,
-  },
-  buttonLoader: {
-    marginLeft: 8,
-  },
   featuresContainer: {
     paddingHorizontal: 16,
-  },
-  upgradeButton: {
-    padding: 15,
-    borderRadius: 8,
-    marginHorizontal: 20,
-    marginVertical: 20,
-  },
-  upgradeButtonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  upgradeButtonText: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginRight: 5,
-  },
-  gracePeriodText: {
-    fontSize: 14,
-    marginTop: 4,
-    marginHorizontal: 20,
-    marginBottom: 20,
-    textAlign: "center",
   },
   restorePurchasesText: {
     fontSize: 14,

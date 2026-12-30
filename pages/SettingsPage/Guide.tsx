@@ -97,7 +97,7 @@ const categoryData: {
   },
   {
     name: "Hydra Pro",
-    description: "Information about Hydra Pro subscription",
+    description: "Hydra Pro features and plans",
     docs: ["hydra_pro"],
   },
   {

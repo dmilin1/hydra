@@ -68,9 +68,8 @@ export default function GetHydraPro({ onExit }: GetHydraProProps) {
               <View style={styles.features}>
                 <Text style={[styles.featureItem, { color: theme.text }]}>
                   Hydra is a nights-and-weekends labor of love, not a paycheck.
-                  Hydra Pro is a cheap subscription option that helps me keep
-                  the lights on and gives you a few bells and whistles to
-                  improve your experience.
+                  Hydra Pro helps me keep the lights on and gives you a few
+                  bells and whistles to improve your experience.
                 </Text>
               </View>
 

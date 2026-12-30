@@ -77,7 +77,7 @@ Advanced settings for power users. Clear the image and video caches, configure a
 
 ### Hydra Pro
 
-Subscribe to Hydra Pro or manage your existing subscription. Pro unlocks features like inbox alerts, unlimited gallery mode scrolling, stats tracking, AI-powered post filtering, post and comment summaries, and additional themes.
+Get Hydra Pro or manage your plan. Pro unlocks features like inbox alerts, unlimited gallery mode scrolling, stats tracking, AI-powered post filtering, post and comment summaries, and additional themes.
 
 [View Hydra Pro](hydra://settings/hydraPro) | [Learn More](hydra://settings/guide/?doc=hydra_pro)
 
