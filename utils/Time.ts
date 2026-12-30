@@ -21,7 +21,7 @@ export default class Time {
       return `${diffHours} hour${diffHours === 1 ? "" : "s"}`;
     } else if (diffDays < 30) {
       return `${diffDays} day${diffDays === 1 ? "" : "s"}`;
-    } else if (diffMonths < 12) {
+    } else if (diffDays < 365) {
       return `${diffMonths} month${diffMonths === 1 ? "" : "s"}`;
     } else {
       return `${diffYears} year${diffYears === 1 ? "" : "s"}`;
@@ -44,7 +44,7 @@ export default class Time {
       return `${diffHours}h`;
     } else if (diffDays < 30) {
       return `${diffDays}d`;
-    } else if (diffMonths < 12) {
+    } else if (diffDays < 365) {
       return `${diffMonths}mo`;
     } else {
       return `${diffYears}y`;
