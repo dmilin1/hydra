@@ -14,97 +14,111 @@ import { StackActions } from "@react-navigation/native";
 export const LAST_SEEN_UPDATE_KEY = "lastSeenUpdate";
 
 export const updateInfo = {
-  updateKey: "v4.7.0",
+  updateKey: "v4.8.0",
   title: "Update",
   subtitle: "Here's what's new in this update",
   proFeatures: [] as { title: string; description: string }[],
   features: [
     {
-      title: "Translation",
+      title: "Body Text on Link & Image Posts",
       description:
-        "Hydra can now have Reddit automatically translate posts and comments written in other languages into the language of your choosing. Titles, post text, and comments are translated everywhere, including feeds, post pages, search, profiles, and the inbox. You can pick a language in Settings => General => Translation.",
+        "Link and image posts can now include body text when submitting to subreddits that allow it.",
     },
     {
-      title: "Comment Search",
+      title: "Multiple Image Posts",
       description:
-        "Posts now have a search bar at the top of the page so you can search for comments on that post.",
+        "You can now select multiple images when submitting an image post. Tap on an image to reorder or remove it.",
     },
     {
-      title: "Upvote Ratio",
+      title: "Return to Scroll Position",
       description:
-        "The post details page now shows the upvote ratio as a percentage next to the upvote count.",
+        "On iOS, tapping the status bar scrolls you to the top of the page. Tapping it a second time will now scroll you back to where you were.",
     },
     {
-      title: "iPad Sidebar Tabs",
+      title: "Awards",
       description:
-        "On iPad, the tab buttons can now be moved to a sidebar on the side of the screen when in landscape.",
+        "Posts and comments now show the awards they've been given. Tap on them to see the full list. You can disable this in Settings => Appearance => Posts / Comments => Show Awards.",
     },
     {
-      title: "iPhone Duo Split View Buttons",
+      title: "Multireddit Search",
       description:
-        "When using split view on the iPhone Duo, the close and expand buttons now appear in the navigation bar for easier thumb reachability.",
+        "Multireddits now have a search bar at the top of the page so you can search for posts within that multireddit.",
     },
     {
-      title: "Restore Default Gestures",
+      title: "Poll Voting",
       description:
-        "There's now an option in Settings => General => Gestures to reset all gesture settings back to their defaults.",
+        "You can now vote on poll posts and view the results. Reddit hides the results until you vote or the poll closes.",
     },
     {
-      title: "Better Handling of Bad Connections",
+      title: "Skip Translation by Subreddit",
       description:
-        "Hydra now automatically retries loading content when a request fails due to a bad network connection. If a post fails to load, you can now pull down to refresh and try again.",
+        "If you read more than one language, you can now turn off translation for specific subreddits with the \"Don't Translate\" option in the ... menu on the subreddit's page.",
+    },
+    {
+      title: "Search Results Tab",
+      description:
+        "Search results now open in the Search tab by default instead of in your previously selected tab. You can switch back to the old behavior in Settings => Appearance => Tabs => Open Search Results in Previous Tab.",
+    },
+    {
+      title: "Phone Width Image Sharing",
+      description:
+        "On larger screens, the share as image menu now has a Phone Width option to export the image at the width of a phone.",
+    },
+    {
+      title: "Link Icons",
+      description:
+        "Links that don't have a preview image now show the website's icon instead.",
     },
   ] as { title: string; description: string }[],
   bugfixes: [
     {
-      description: "Push notifications weren't being sent on Android.",
+      description:
+        "Trying to log in with Google would display an error message.",
     },
     {
       description:
-        "Videos would sometimes display a resource permission error when trying to play.",
+        "Newer image posts would show as links instead of images due to Reddit changing how they're hosted.",
     },
     {
       description:
-        "The mute button in the fullscreen media viewer could control the wrong video.",
+        "Creating a post would sometimes fail on subreddits that require a post flair.",
     },
     {
       description:
-        "Fixed a large number of markdown rendering bugs and inconsistencies.",
+        "Uploading HEIC images when submitting a post would result in an error message.",
     },
     {
       description:
-        "Some users would get the same results in the Following and the Classic home feeds.",
+        "Emotes in comments would show as links instead of displaying inside the comment.",
     },
     {
       description:
-        "Selecting a search result would push the result page on top of the search results instead of on top of your previously selected tab.",
+        "On Android, the Classic home feed and /r/all would sometimes show a logged out error even if you were already logged in.",
     },
     {
       description:
-        "The search button's text field wouldn't be auto focused the first time it was tapped after a fresh restart of the app.",
+        "Hydra would display nothing instead of an error message when opening a subreddit that Reddit requires age verification for.",
     },
     {
       description:
-        "The Collapse AutoModerator setting would do nothing if the Collapse Children Only setting was also enabled.",
+        "The status bar would stay visible when viewing fullscreen media on the iPhone Duo.",
     },
     {
       description:
-        "Tapping to collapse a long post body would leave you in a random spot instead of scrolling you to the top of the comments.",
+        "On the iPhone Duo, the buttons in the fullscreen media viewer were poorly positioned and could be covered by the camera cutout when folded.",
     },
     {
       description:
-        "Wiki pages could sometimes fail to load if your account settings were set to redirect to old Reddit.",
+        "Posts and comments between 360 and 365 days old would display as 0 years old.",
     },
     {
       description:
-        "Hydra would display an unhelpful error message when submitting a post without a flair to a subreddit that requires post flairs.",
-    },
-    {
-      description:
-        "The iOS post tab icon was slightly too tall compared to the other tab icons.",
+        "The popup shown when tapping on a comment's flair was missing its title.",
     },
   ] as { description: string }[],
-  notes: [] as string[],
+  notes: [
+    "Hydra Pro can now be purchased yearly at a discount or as a one time lifetime purchase. The monthly plan is still available. You can see all of the plans in Settings => Hydra Pro.",
+  ] as string[],
 };
 
 export default function UpdateInfo({ onExit }: { onExit: () => void }) {
